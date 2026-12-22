@@ -18,18 +18,18 @@ Material to support the 10-slide Tatweer template. The slides themselves are **n
 - Shade is often judged by how much area it covers, not by whether it covers **the places people use, at the times they use them**.
 - Demo finding (hypothetical courtyard, 15 May, 07:00–14:45): **13.7 %** of the ground is shaded on average, but the **Useful Shade Index is 7.1** — the existing canopy shades a planting bed nobody uses.
 - Context (cite sources): Al Dhafra now has 79 parks and > 2 million m² of outdoor space (Aletihad, Nov 2023); DMT has revitalised 100+ urban spaces with canopies for thermal comfort May–October. These show investment, **not** deficiency.
-- Visuals: `04-activity-weighted-analysis.png`, `01c-landing-intelligence.png`
+- Visuals: `08-activity-zones.png`, `07-shade-analysis.png`
 
 ## Slide 3 — Solution
 A browser-based design studio that **designs, simulates and compares shade weighted by human activity**, then searches for the best intervention within a budget.
-- Visuals: `02-studio-baseline.png`, `05-optimisation-applied.png`
+- Visuals: `02-architectural-courtyard.png`, `03-isometric-studio.png`, `05-direct-manipulation.png`
 
 ## Slide 4 — How it works
 1. **Sun** — NOAA solar equations for any place, date and UAE time (validated to 0.003° against NREL SPA).
 2. **Shade** — exact ray–geometry intersection on a 1 m grid every 5 minutes; one sun vector for picture and numbers.
 3. **Usefulness** — USI = 100 × Σ(A·w·s·Δt) / Σ(A·w·Δt): zone area × priority × schedule.
 4. **Search** — deterministic, bounded candidate search within a budget; infeasible options rejected with reasons; result verified.
-- Visuals: `03-solar-mode.png`, `08b-live-validation.png`, formula from `/method`.
+- Visuals: `06-solar-path.png`, `07-shade-analysis.png`, `09-optimisation.png`, `10-candidate-comparison.png`, `x13-methodology.png`, formula from `/method`.
 
 ## Slide 5 — Beneficiaries
 - Primary: school facility teams and student councils planning outdoor areas.
@@ -52,14 +52,14 @@ Proposal: one 16 × 10 m canopy, 3.5 m high, rotated 90°, centred at (−13.5, 
 
 Key message: **coverage rose 1.8×, useful shade rose 7×** — because the design targets the right place and time.
 
-- Visuals: `06-before-after-comparison.png`, `06b-comparison-full.png`, `05b-proposal-architectural.png`
+- Visuals: `11-baseline-vs-proposal.png` (rendered before/after, same camera and sun), `x11b-comparison-full.png`, `x09b-proposal-architectural.png`
 - Data: `evidence/exports/baseline-*.{json,csv}`, `evidence/exports/proposal-*.{json,csv}`
 
 ## Slide 7 — Cost
 - **Software prototype:** built with free, open-source tools; static hosting (no backend, no paid AI, no accounts).
 - **Pilot:** configuring THIL for one real site (survey of geometry, real schedules, review with facility staff) — scope with a partner; no figure claimed.
 - **Physical intervention:** illustrative model — AED 250/m² canopy, AED 550/m² pergola, AED 400/m² screen, AED 5,000 fixed per structure, AED 1,500 per post, +6 % per metre above 3 m. All editable; replace with local quotations.
-- Visual: cost section of `07b-assessment-full.png`
+- Visual: cost section of `x12b-assessment-full.png`
 
 ## Slide 8 — Needs
 - A real pilot site and permission to survey it (geometry, schedules, priorities).
@@ -86,25 +86,32 @@ Key message: **coverage rose 1.8×, useful shade rose 7×** — because the desi
 3. Optimise tab → canopy + pergola, weighted zones, max 2 structures, 2 m grid → *Run candidate search*.
 4. *Apply to studio* → *Save for comparison* → open *Compare* and *Report*.
 
-Or press **Guided demo** (≈ 100 s) which performs these steps live.
+Or press **Guided demo** (≈ 105 s) which performs these steps live.
 
 ## 12. Evidence files
 
-| File | Shows |
+All screenshots are captured from the running application by `npm run evidence` (`tests/evidence/capture.spec.ts`) at 1440 × 900 CSS px, device scale 2, giving 2880 × 1800 PNGs. Files prefixed `x` are supporting extras. `evidence/before/` holds the v1 screenshots from before the refinement.
+
+| File | Brief item |
 |---|---|
-| `screenshots/01-landing-hero.png` | Landing hero |
-| `screenshots/01b…01f` | Narrative stages, coverage-vs-useful insight, regional context |
-| `screenshots/02-studio-baseline.png` | Design Studio |
-| `screenshots/03-solar-mode.png` | Solar mode |
-| `screenshots/04-activity-weighted-analysis.png`, `04b-activity-zones.png` | Activity-weighted analysis |
-| `screenshots/05-optimisation-applied.png`, `05b-proposal-architectural.png` | Optimisation result applied |
-| `screenshots/06-before-after-comparison.png`, `06b-comparison-full.png` | Before/after comparison |
-| `screenshots/07-assessment-report.png`, `07b-assessment-full.png` | Final assessment |
-| `screenshots/08-methodology.png`, `08b-live-validation.png` | Methodology and live validation |
-| `screenshots/09-*` | Mobile and laptop layouts |
-| `screenshots/10-webgl-fallback.png` | No-WebGL fallback |
+| `screenshots/01-landing-hero.png` | 1. Cinematic landing hero |
+| `screenshots/02-architectural-courtyard.png` | 2. Detailed architectural courtyard (south-west view, 08:40) |
+| `screenshots/03-isometric-studio.png` | 3. Isometric studio with workbench panels |
+| `screenshots/04-pedestrian-perspective.png` | 4. Eye-level view (1.65 m) at morning break |
+| `screenshots/05-direct-manipulation.png` | 5. Selected canopy with gizmo, dimensions and live tag (`x05b-exploded-assembly.png`: illustrative assembly view) |
+| `screenshots/06-solar-path.png` | 6. Interactive sun path with hour marks and alt/az readout |
+| `screenshots/07-shade-analysis.png` | 7. Period shade % in plan |
+| `screenshots/08-activity-zones.png` | 8. Priority activity zones at assembly time |
+| `screenshots/09-optimisation.png` | 9. Optimiser result applied |
+| `screenshots/10-candidate-comparison.png` | 10. Gallery of best distinct candidates evaluated |
+| `screenshots/11-baseline-vs-proposal.png` | 11. Rendered before/after with divider |
+| `screenshots/12-assessment.png` | 12. Final calculated assessment |
+| `screenshots/x01b…x01c` | Landing story stages |
+| `screenshots/x13-methodology.png` | Methodology |
+| `screenshots/x14-*` | Mobile (390 × 844) and laptop (1280 × 800) layouts |
+| `screenshots/x15-webgl-fallback.png` | No-WebGL fallback |
 | `exports/baseline-scenario.json`, `baseline-results.csv` | Baseline data |
-| `exports/proposal-scenario.json`, `proposal-results.csv`, `proposal-scene.png` | Proposal data |
+| `exports/proposal-scenario.json`, `proposal-results.csv` | Proposal data |
 | `exports/thil-preliminary-assessment.pdf` | Printable assessment |
 | `validation-results.json` | Unit-test validation numbers |
 | `e2e-results.json` | Playwright results |

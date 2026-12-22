@@ -140,3 +140,117 @@ export function deckTexture() {
     [2, 2],
   );
 }
+
+/* ---------------------------------------------------------------- image textures (CC0, Poly Haven) */
+const imgCache = new Map<string, THREE.Texture>();
+const loader = typeof window !== 'undefined' ? new THREE.TextureLoader() : null;
+/**
+ * Tiled image texture. `metres` = real-world size of one texture tile, for geometry whose
+ * UVs are expressed in metres (see worldUV()).
+ */
+export function imageTex(name: 'sand_col' | 'sand_nor' | 'timber_col' | 'timber_nor' | 'plaster_nor' | 'limestone_nor', metres: number) {
+  const key = `${name}@${metres}`;
+  const hit = imgCache.get(key);
+  if (hit) return hit;
+  const t = loader!.load(`/textures/${name}.webp`);
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  t.repeat.set(1 / metres, 1 / metres);
+  t.anisotropy = 8;
+  if (name.endsWith('_col')) t.colorSpace = THREE.SRGBColorSpace;
+  imgCache.set(key, t);
+  return t;
+}
+
+/** Rescale a BoxGeometry's per-face 0..1 UVs to metres so tiled materials keep a constant scale. */
+export function worldUV(g: THREE.BoxGeometry, w: number, h: number, d: number) {
+  const uv = g.attributes.uv as THREE.BufferAttribute;
+  // face order: +x, -x, +y, -y, +z, -z (4 vertices each when segments = 1)
+  const dims: [number, number][] = [[d, h], [d, h], [w, d], [w, d], [w, h], [w, h]];
+  for (let f = 0; f < 6; f++)
+    for (let k = 0; k < 4; k++) {
+      const i = f * 4 + k;
+      uv.setXY(i, uv.getX(i) * dims[f][0], uv.getY(i) * dims[f][1]);
+    }
+  uv.needsUpdate = true;
+  return g;
+}
+
+/** Mashrabiya-style geometric lattice (8-point star grid) used as an alpha mask. */
+export function latticeTexture() {
+  return canvasTex(
+    'lattice',
+    256,
+    (g, s) => {
+      g.fillStyle = '#000';
+      g.fillRect(0, 0, s, s);
+      g.strokeStyle = '#fff';
+      g.lineWidth = 7;
+      g.lineJoin = 'miter';
+      const n = 2, c = s / n;
+      for (let j = 0; j < n; j++)
+        for (let i = 0; i < n; i++) {
+          const cx = i * c + c / 2, cy = j * c + c / 2, r = c * 0.42;
+          for (const rot of [0, Math.PI / 4]) {
+            g.beginPath();
+            for (let k = 0; k < 4; k++) {
+              const a = rot + (k * Math.PI) / 2 + Math.PI / 4;
+              const x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r;
+              if (k === 0) g.moveTo(x, y); else g.lineTo(x, y);
+            }
+            g.closePath();
+            g.stroke();
+          }
+          g.beginPath(); g.arc(cx, cy, r * 0.32, 0, Math.PI * 2); g.stroke();
+        }
+      g.lineWidth = 9;
+      g.strokeRect(0, 0, s, s);
+    },
+    [1, 1],
+  );
+}
+
+/** Feathered palm-frond alpha mask: central rib with leaflets. */
+export function frondTexture() {
+  return canvasTex(
+    'frond',
+    256,
+    (g, s) => {
+      g.fillStyle = '#000';
+      g.fillRect(0, 0, s, s);
+      g.strokeStyle = '#fff';
+      g.lineCap = 'round';
+      g.lineWidth = 5;
+      g.beginPath(); g.moveTo(0, s / 2); g.lineTo(s, s / 2); g.stroke();
+      for (let x = 10; x < s - 6; x += 7) {
+        const len = (s / 2 - 6) * Math.sin((Math.PI * x) / s) ** 0.6;
+        g.lineWidth = 3.2;
+        for (const dir of [-1, 1]) {
+          g.beginPath(); g.moveTo(x, s / 2); g.lineTo(x + len * 0.55, s / 2 + dir * len); g.stroke();
+        }
+      }
+    },
+    [1, 1],
+  );
+}
+
+/** Painted court markings on a transparent background (play zone). */
+export function courtTexture(w: number, d: number) {
+  return canvasTex(
+    `court-${w}x${d}`,
+    512,
+    (g, s) => {
+      g.clearRect(0, 0, s, s);
+      g.strokeStyle = 'rgba(255,252,245,0.92)';
+      const sx = s / w, sy = s / d;
+      g.lineWidth = Math.max(3, 0.08 * sx);
+      g.strokeRect(0.6 * sx, 0.6 * sy, (w - 1.2) * sx, (d - 1.2) * sy);
+      g.beginPath(); g.moveTo(0.6 * sx, (d / 2) * sy); g.lineTo((w - 0.6) * sx, (d / 2) * sy); g.stroke();
+      g.beginPath(); g.ellipse((w / 2) * sx, (d / 2) * sy, 1.6 * sx, 1.6 * sy, 0, 0, Math.PI * 2); g.stroke();
+      for (const end of [0.6, d - 0.6]) {
+        const dir = end < d / 2 ? 1 : -1;
+        g.strokeRect((w / 2 - 1.6) * sx, Math.min(end, end + dir * 4.2) * sy, 3.2 * sx, 4.2 * sy);
+      }
+    },
+    [1, 1],
+  );
+}

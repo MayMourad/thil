@@ -103,7 +103,7 @@ export default function LandingPage() {
             </p>
             <div className="hero-cta">
               <Link to="/studio" className="btn primary">Enter the Studio <span className="arrow">→</span></Link>
-              <button className="btn ghost" onClick={demo}>Experience the Guided Demo <span className="muted">≈ 100 s</span></button>
+              <button className="btn ghost" onClick={demo}>Experience the Guided Demo <span className="muted">≈ 105 s</span></button>
             </div>
           </div>
 

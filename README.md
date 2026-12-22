@@ -20,15 +20,17 @@ Prototype for the **Tatweer Hackathon 2026 — Al Dhafra Students Track (Environ
 | **Exact shade analysis** | Ground cells are ray-cast toward the sun and intersected analytically with buildings, canopy and pergola roofs and vertical screens — not GPU shadow maps. The 3D light and the analysis share one sun vector. |
 | **Useful Shade Index (USI)** | `USI = 100 × Σ(A·w·s·Δt) / Σ(A·w·Δt)` — shade weighted by zone area, user priority and activity schedule, daylight only. Distinguishes *overall coverage* from *useful shade*. |
 | **Budget-constrained optimisation** | Deterministic, bounded grid search over type × size × height × orientation × position; infeasible candidates are rejected with reasons; result is verified from scratch. Not a global-optimum claim. |
-| **Comparison & reporting** | Baseline vs proposal, hourly profile, zone bars, seasonal sweep, candidate scatter with Pareto front; printable A4 assessment; JSON, CSV and PNG exports. |
-| **Guided demo** | ≈ 100 s walkthrough that drives the real studio, optimiser, comparison and report (pause, back, next, replay, exit restores your scene). |
+| **Architectural studio** | A detailed model of a hypothetical courtyard: arcaded limestone wings, mashrabiya-pattern windows, date palms and scale figures, on a plinth. Structures are edited directly in 3D: drag to move, pull edge handles to resize, turn the ring to rotate, raise the arrow for height. Placement checks, undo/redo, duplicate, keyboard nudges, six camera views, and an illustrative exploded assembly view. |
+| **Interactive sun** | 3D sun path with hour marks. Drag the sun along its computed trajectory, play the day, jump to school moments or solar noon, and switch between term, summer and winter. |
+| **Comparison & reporting** | Rendered before/after with a draggable divider (one camera, one sun), a gallery of the best distinct candidates evaluated, baseline vs proposal, hourly profile, zone bars, seasonal sweep, candidate scatter with Pareto front; printable A4 assessment; JSON, CSV and PNG exports. |
+| **Guided demo** | ≈ 105 s walkthrough that drives the real studio, optimiser, comparison and report (pause, back, next, replay, exit restores your scene). |
 
 ## Pages
 
 | Route | Purpose |
 |---|---|
 | `/` | Immersive landing: scroll-driven 3D narrative (challenge → observation → intervention → intelligence → outcome → invitation), live engine results, science, regional context, positioning |
-| `/studio` | Design Studio: 3D courtyard; Architectural / Solar / Analysis / Activity modes; perspective, plan, east, south-west and eye-level views; date, time and seasonal presets; add, move, resize, rotate and remove canopies, pergolas and screens; activity zones and schedules; optimiser; exports |
+| `/studio` | Design Studio: viewport-dominant 3D courtyard with floating, collapsible panels; Architectural / Solar / Analysis / Activity modes; model, plan, east, south-west, eye-level and detail views; direct 3D editing; date, time and seasonal presets; add, move, resize, rotate and remove canopies, pergolas and screens; activity zones and schedules; optimiser; exports |
 | `/results` | Scenario comparison and results |
 | `/report` | Printable preliminary assessment |
 | `/method` | Methodology, live validation, limitations, sources |
@@ -40,7 +42,7 @@ Requires Node 20+.
 ```bash
 npm ci
 npm run dev          # http://localhost:5173
-npm test             # 25 engine unit tests (Vitest)
+npm test             # 30 unit tests (Vitest): engine, decor consistency, interaction state
 npm run build        # type-check + production build → dist/
 npm run preview      # serve dist/ on http://localhost:4179
 npm run test:e2e     # Playwright end-to-end tests (builds must exist; starts preview)
@@ -65,7 +67,8 @@ npx vercel --prod     # or import the repository in the Vercel dashboard
 src/
   engine/     solar.ts · geometry.ts · analysis.ts · optimize.ts · cost.ts · scene.ts · serialize.ts · worker.ts · client.ts
   state/      store.ts (Zustand, persisted to localStorage)
-  three/      Courtyard.tsx · Solar.tsx · StudioCanvas.tsx · Label.tsx · textures.ts
+  three/      Architecture.tsx · Courtyard.tsx · Manipulator.tsx · Solar.tsx · StudioCanvas.tsx · CompareCanvas.tsx · Label.tsx · textures.ts
+  engine/decor.ts  palm placements (outside the site; shadow-consistency tested)
   studio/     StudioPage.tsx · Panels.tsx · Timeline.tsx
   landing/    LandingPage.tsx · HeroScene.tsx · story.ts
   results/    ResultsPage.tsx · useComparison.ts
@@ -73,8 +76,9 @@ src/
   method/     MethodPage.tsx
   demo/       GuidedDemo.tsx
   charts/     Charts.tsx
-tests/        engine.test.ts (Vitest) · e2e/app.spec.ts (Playwright) · evidence/capture.spec.ts
-evidence/     screenshots/ · exports/ · validation-results.json · e2e-results.json
+tests/        engine · decor · interaction (Vitest) · e2e/app.spec.ts (Playwright) · evidence/capture.spec.ts
+evidence/     screenshots/ (12 named, 2880×1800) · before/ (v1) · exports/ · validation-results.json · e2e-results.json
+public/textures/  CC0 Poly Haven texture maps (WebP)
 ```
 
 ## Documentation

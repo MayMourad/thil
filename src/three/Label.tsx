@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 
 /**
@@ -15,6 +16,7 @@ export function Label({
   border = 'rgba(36,43,41,0.35)',
   mono = false,
   bold = false,
+  px,
 }: {
   text: string;
   sub?: string;
@@ -25,7 +27,11 @@ export function Label({
   border?: string | null;
   mono?: boolean;
   bold?: boolean;
+  /** constant on-screen height in CSS pixels (perspective cameras); world `height` otherwise */
+  px?: number;
 }) {
+  const camera = useThree((s) => s.camera);
+  const vh = useThree((s) => s.size.height);
   const { tex, aspect } = useMemo(() => {
     const scale = 3;
     const f1 = `${bold ? 600 : 500} ${26 * scale}px ${mono ? 'IBM Plex Mono, monospace' : 'Manrope Variable, sans-serif'}`;
@@ -65,10 +71,13 @@ export function Label({
     return { tex: t, aspect: W / H };
   }, [text, sub, color, bg, border, mono, bold]);
   useEffect(() => () => tex.dispose(), [tex]);
-  const h = sub ? height * 1.6 : height;
+  const persp = (camera as THREE.PerspectiveCamera).isPerspectiveCamera;
+  const screen = px !== undefined && persp;
+  const base = screen ? ((px! / Math.max(1, vh)) * 2) / camera.projectionMatrix.elements[5] : height;
+  const h = sub ? base * 1.6 : base;
   return (
     <sprite position={position} scale={[h * aspect, h, 1]} renderOrder={10}>
-      <spriteMaterial map={tex} transparent depthTest={false} depthWrite={false} toneMapped={false} />
+      <spriteMaterial map={tex} transparent depthTest={false} depthWrite={false} toneMapped={false} sizeAttenuation={!screen} />
     </sprite>
   );
 }

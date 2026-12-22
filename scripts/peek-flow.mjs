@@ -1,0 +1,23 @@
+// Dev helper: run the optimise → apply → save flow, then screenshot /results. node scripts/peek-flow.mjs <out.png>
+import { chromium } from '@playwright/test';
+const out = process.argv[2] ?? 'flow.png';
+const browser = await chromium.launch({ args: ['--use-angle=d3d11', '--enable-gpu', '--ignore-gpu-blocklist'] });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const errs = [];
+page.on('pageerror', (e) => errs.push(String(e)));
+page.on('console', (m) => m.type() === 'error' && errs.push(m.text()));
+await page.goto('http://localhost:5179/studio');
+await page.evaluate(() => localStorage.clear());
+await page.reload();
+await page.getByTestId('tab-optimise').click();
+await page.getByTestId('run-opt').click();
+await page.getByTestId('apply-opt').click({ timeout: 60000 });
+await page.waitForTimeout(800);
+await page.screenshot({ path: out.replace('.png', '-studio.png') });
+await page.getByRole('button', { name: 'Save for comparison' }).click();
+await page.goto('http://localhost:5179/results');
+await page.getByTestId('compare-3d').scrollIntoViewIfNeeded();
+await page.waitForTimeout(5000);
+await page.getByTestId('compare-3d').screenshot({ path: out });
+if (errs.length) console.log('ERRORS:\n' + errs.slice(0, 8).join('\n'));
+await browser.close();

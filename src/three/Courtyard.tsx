@@ -1,9 +1,13 @@
-import { useMemo, useRef } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Line } from '@react-three/drei';
+import { useStore } from '../state/store';
+import { Label } from './Label';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { localToWorld, postCount } from '../engine/geometry';
-import type { ActivityZone, Building, Site, Structure } from '../engine/types';
-import { deckTexture, gravelTexture, paverTexture, rubberTexture, sandTexture } from './textures';
+import type { ActivityZone, Site, Structure } from '../engine/types';
+import { CourtyardFurniture, DetailedBuildings, Figures, ModelBase, Palms, mats } from './Architecture';
+import { deckTexture, gravelTexture, paverTexture, rubberTexture } from './textures';
 
 const reduced = () => typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -16,16 +20,12 @@ function repeatTex(t: THREE.Texture, rx: number, ry: number) {
 
 /* ------------------------------------------------------------------ ground */
 export function Ground({ site }: { site: Site }) {
-  const sand = useMemo(() => sandTexture(), []);
   const pavers = useMemo(() => repeatTex(paverTexture(), (site.maxX - site.minX) / 4, (site.maxZ - site.minZ) / 4), [site]);
   const w = site.maxX - site.minX, d = site.maxZ - site.minZ;
   return (
     <group>
-      <mesh rotation-x={-Math.PI / 2} position={[0, -0.02, 0]} receiveShadow>
-        <planeGeometry args={[420, 420]} />
-        <meshStandardMaterial map={sand} roughness={1} color="#e6d6b8" />
-      </mesh>
-      <mesh rotation-x={-Math.PI / 2} position={[(site.minX + site.maxX) / 2, 0, (site.minZ + site.maxZ) / 2]} receiveShadow>
+      <ModelBase site={site} />
+      <mesh rotation-x={-Math.PI / 2} position={[(site.minX + site.maxX) / 2, 0.002, (site.minZ + site.maxZ) / 2]} receiveShadow>
         <planeGeometry args={[w, d]} />
         <meshStandardMaterial map={pavers} roughness={0.92} />
       </mesh>
@@ -83,100 +83,55 @@ function ZoneFloor({ z }: { z: ActivityZone }) {
 }
 
 /* ------------------------------------------------------------------ buildings */
-const stone = new THREE.MeshStandardMaterial({ color: '#ebe3d3', roughness: 0.88 });
-const stoneDark = new THREE.MeshStandardMaterial({ color: '#d8cdb8', roughness: 0.9 });
-const glass = new THREE.MeshStandardMaterial({ color: '#3c4a4a', roughness: 0.25, metalness: 0.4 });
-
-export function Buildings({ site }: { site: Site }) {
+export function Buildings({ site, zones, time }: { site: Site; zones?: ActivityZone[]; time?: number }) {
   return (
     <group>
-      {site.buildings.map((b) => (
-        <BuildingMesh key={b.id} b={b} site={site} />
-      ))}
-    </group>
-  );
-}
-
-function BuildingMesh({ b, site }: { b: Building; site: Site }) {
-  const w = b.maxX - b.minX, d = b.maxZ - b.minZ;
-  const cx = (b.minX + b.maxX) / 2, cz = (b.minZ + b.maxZ) / 2;
-  // which facade faces the courtyard
-  const face = b.maxZ <= site.minZ + 1e-6 ? 'S' : b.maxX <= site.minX + 1e-6 ? 'E' : b.minX >= site.maxX - 1e-6 ? 'W' : null;
-  const details = useMemo(() => {
-    if (!face || b.height < 4) return null;
-    const along = face === 'S' ? w : d;
-    const fins: { p: [number, number, number]; s: [number, number, number] }[] = [];
-    const glazing: { p: [number, number, number]; s: [number, number, number] }[] = [];
-    const storeys = Math.max(1, Math.round(b.height / 4));
-    const pitch = 1.5;
-    const count = Math.floor(along / pitch);
-    const start = -(count * pitch) / 2;
-    for (let i = 0; i <= count; i++) {
-      const t = start + i * pitch;
-      const finSize: [number, number, number] = face === 'S' ? [0.12, b.height - 0.6, 0.55] : [0.55, b.height - 0.6, 0.12];
-      const pos: [number, number, number] =
-        face === 'S' ? [cx + t, (b.height - 0.6) / 2, b.maxZ + 0.27] : face === 'E' ? [b.maxX + 0.27, (b.height - 0.6) / 2, cz + t] : [b.minX - 0.27, (b.height - 0.6) / 2, cz + t];
-      fins.push({ p: pos, s: finSize });
-    }
-    for (let k = 0; k < storeys; k++) {
-      const y = k * 4 + 1.9;
-      const s: [number, number, number] = face === 'S' ? [along - 1, 1.7, 0.02] : [0.02, 1.7, along - 1];
-      const p: [number, number, number] = face === 'S' ? [cx, y, b.maxZ + 0.01] : face === 'E' ? [b.maxX + 0.01, y, cz] : [b.minX - 0.01, y, cz];
-      glazing.push({ p, s });
-    }
-    return { fins, glazing };
-  }, [face, b, w, d, cx, cz]);
-
-  return (
-    <group>
-      <mesh position={[cx, b.height / 2, cz]} castShadow receiveShadow material={stone}>
-        <boxGeometry args={[w, b.height, d]} />
-      </mesh>
-      {b.height >= 4 && (
-        <mesh position={[cx, b.height + 0.15, cz]} material={stoneDark} receiveShadow>
-          <boxGeometry args={[w + 0.2, 0.3, d + 0.2]} />
-        </mesh>
-      )}
-      {details?.glazing.map((g, i) => (
-        <mesh key={`g${i}`} position={g.p} material={glass}>
-          <boxGeometry args={g.s} />
-        </mesh>
-      ))}
-      {/* brise-soleil fins: visual detail, excluded from casting to stay consistent with the analytical model */}
-      {details?.fins.map((f, i) => (
-        <mesh key={`f${i}`} position={f.p} material={stoneDark} receiveShadow>
-          <boxGeometry args={f.s} />
-        </mesh>
-      ))}
+      <DetailedBuildings site={site} />
+      <Palms />
+      {zones && <CourtyardFurniture zones={zones} />}
+      {zones && time !== undefined && <Figures zones={zones} time={time} />}
     </group>
   );
 }
 
 /* ------------------------------------------------------------------ structures */
-const steel = new THREE.MeshStandardMaterial({ color: '#2f3533', roughness: 0.45, metalness: 0.6 });
-const fabric = new THREE.MeshStandardMaterial({ color: '#f6f1e6', roughness: 0.85, side: THREE.DoubleSide });
-const timber = new THREE.MeshStandardMaterial({ color: '#a77c4f', roughness: 0.75 });
-const timberDark = new THREE.MeshStandardMaterial({ color: '#8a6440', roughness: 0.8 });
+const steel = new THREE.MeshStandardMaterial({ color: '#2f3533', roughness: 0.42, metalness: 0.65 });
+const fabric = new THREE.MeshStandardMaterial({ color: '#f5efe2', roughness: 0.88, side: THREE.DoubleSide });
 const screenMat = new THREE.MeshStandardMaterial({ color: '#b98458', roughness: 0.7, side: THREE.DoubleSide });
 
 export interface StructureProps {
   st: Structure;
   selected?: boolean;
   pulse?: boolean;
+  /** studio mode: hover, select, drag to move (with placement constraints and undo) */
   interactive?: boolean;
-  onSelect?: (id: string) => void;
-  onDrag?: (id: string, x: number, z: number) => void;
-  onDragState?: (d: boolean) => void;
-  ghost?: boolean;
+  explode?: boolean;
 }
 
 const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
 const hitPoint = new THREE.Vector3();
 
-export function StructureMesh({ st, selected, pulse, interactive, onSelect, onDrag, onDragState, ghost }: StructureProps) {
+/**
+ * Rendered shading structure. The analytical object is the roof plate (canopy / pergola:
+ * opaque horizontal plate whose top is at `height`) or the panel (screen). Posts and frames
+ * are drawn for realism; posts cast shadows but are excluded from the analysis (documented).
+ */
+export function StructureMesh({ st, selected, pulse, interactive, explode }: StructureProps) {
   const grp = useRef<THREE.Group>(null);
+  const roof = useRef<THREE.Group>(null);
+  const frame = useRef<THREE.Group>(null);
   const anim = useRef({ t: pulse && !reduced() ? 0 : 1 });
   const drag = useRef<{ dx: number; dz: number } | null>(null);
+  const [hover, setHover] = useState(false);
+  const blocked = useStore((s) => (interactive && s.blocked?.id === st.id ? s.blocked.at : 0));
+  const [flash, setFlash] = useState(false);
+  useEffect(() => {
+    if (!blocked) return;
+    setFlash(true);
+    const t = setTimeout(() => setFlash(false), 650);
+    return () => clearTimeout(t);
+  }, [blocked]);
+  const M = mats();
 
   useFrame((_, dt) => {
     if (!grp.current) return;
@@ -186,12 +141,16 @@ export function StructureMesh({ st, selected, pulse, interactive, onSelect, onDr
       const e = 1 - Math.pow(1 - a.t, 3);
       grp.current.scale.set(0.2 + 0.8 * e, Math.max(0.001, e), 0.2 + 0.8 * e);
     } else grp.current.scale.set(1, 1, 1);
+    const k = Math.min(1, dt * 6);
+    const ex = explode ? 1 : 0;
+    if (roof.current) roof.current.position.y += (ex * 2.2 - roof.current.position.y) * k;
+    if (frame.current) frame.current.position.y += (ex * 1.05 - frame.current.position.y) * k;
   });
 
   const posts = useMemo(() => {
     if (st.type === 'screen') {
-      const n = 2;
-      return Array.from({ length: n }, (_, i) => [(-st.width / 2) + (i * st.width) / (n - 1), 0] as [number, number]);
+      const n = Math.max(2, Math.ceil(st.width / 3) + 1);
+      return Array.from({ length: n }, (_, i) => [-st.width / 2 + (i * st.width) / (n - 1), 0] as [number, number]);
     }
     const n = postCount(st);
     const perSide = n / 2;
@@ -199,8 +158,8 @@ export function StructureMesh({ st, selected, pulse, interactive, onSelect, onDr
     const along = st.width >= st.length ? 'u' : 'v';
     for (let i = 0; i < perSide; i++) {
       const t = -0.5 + i / (perSide - 1);
-      if (along === 'u') { out.push([t * (st.width - 0.4), -(st.length / 2 - 0.2)]); out.push([t * (st.width - 0.4), st.length / 2 - 0.2]); }
-      else { out.push([-(st.width / 2 - 0.2), t * (st.length - 0.4)]); out.push([st.width / 2 - 0.2, t * (st.length - 0.4)]); }
+      if (along === 'u') { out.push([t * (st.width - 0.5), -(st.length / 2 - 0.25)]); out.push([t * (st.width - 0.5), st.length / 2 - 0.25]); }
+      else { out.push([-(st.width / 2 - 0.25), t * (st.length - 0.5)]); out.push([st.width / 2 - 0.25, t * (st.length - 0.5)]); }
     }
     return out;
   }, [st]);
@@ -208,63 +167,80 @@ export function StructureMesh({ st, selected, pulse, interactive, onSelect, onDr
   const handlers = interactive
     ? {
         onPointerDown: (e: ThreeEvent<PointerEvent>) => {
+          if (e.button !== 0) return;
           e.stopPropagation();
-          onSelect?.(st.id);
+          const S = useStore.getState();
+          S.select(st.id);
+          if (st.existing) return; // existing structures are fixed context
           if (e.ray.intersectPlane(ground, hitPoint)) {
             drag.current = { dx: st.cx - hitPoint.x, dz: st.cz - hitPoint.z };
             (e.target as unknown as Element).setPointerCapture?.(e.pointerId);
-            onDragState?.(true);
+            S.checkpoint(`s:${st.id}`, true);
+            S.setDragging(true);
           }
         },
         onPointerMove: (e: ThreeEvent<PointerEvent>) => {
           if (!drag.current) return;
           e.stopPropagation();
           if (e.ray.intersectPlane(ground, hitPoint)) {
-            const snap = (v: number) => Math.round(v * 4) / 4;
-            onDrag?.(st.id, snap(hitPoint.x + drag.current.dx), snap(hitPoint.z + drag.current.dz));
+            const step = e.nativeEvent.shiftKey ? 0.05 : 0.25;
+            const snap = (v: number) => Math.round(v / step) * step;
+            useStore.getState().tryUpdateStructure(st.id, { cx: snap(hitPoint.x + drag.current.dx), cz: snap(hitPoint.z + drag.current.dz) });
           }
         },
         onPointerUp: (e: ThreeEvent<PointerEvent>) => {
           if (!drag.current) return;
           drag.current = null;
           (e.target as unknown as Element).releasePointerCapture?.(e.pointerId);
-          onDragState?.(false);
+          const S = useStore.getState();
+          S.setDragging(false);
+          S.checkpoint(`s:${st.id}`, false);
         },
-        onPointerOver: () => { document.body.style.cursor = 'grab'; },
-        onPointerOut: () => { document.body.style.cursor = ''; },
+        onPointerOver: (e: ThreeEvent<PointerEvent>) => { e.stopPropagation(); setHover(true); document.body.style.cursor = st.existing ? 'pointer' : 'grab'; },
+        onPointerOut: () => { setHover(false); document.body.style.cursor = ''; },
       }
     : {};
 
   const rot = (st.rotationDeg * Math.PI) / 180;
-  const roofMat = st.type === 'pergola' ? timber : fabric;
-  const outline = selected ? '#c28b43' : null;
+  const h = st.height;
+  const isPergola = st.type === 'pergola';
+  const outline = flash ? '#b3412e' : selected ? '#c28b43' : hover ? '#7d6b4d' : null;
 
   return (
     <group position={[st.cx, 0, st.cz]} rotation-y={rot} {...handlers}>
       <group ref={grp}>
         {st.type !== 'screen' && (
           <>
-            {/* roof: top surface at st.height (analytical plate) */}
-            <mesh position={[0, st.height - (st.type === 'pergola' ? 0.09 : 0.03), 0]} castShadow receiveShadow material={roofMat}>
-              <boxGeometry args={[st.width, st.type === 'pergola' ? 0.18 : 0.06, st.length]} />
-            </mesh>
-            {st.type === 'pergola' &&
-              Array.from({ length: Math.max(2, Math.round(st.width / 1.2)) }, (_, i) => i).map((i, _k, arr) => (
-                <mesh key={i} position={[-st.width / 2 + 0.3 + (i * (st.width - 0.6)) / (arr.length - 1), st.height - 0.32, 0]} material={timberDark}>
-                  <boxGeometry args={[0.12, 0.28, st.length]} />
+            <group ref={roof}>
+              {/* analytical plate: top surface exactly at st.height */}
+              <mesh position={[0, h - (isPergola ? 0.08 : 0.04), 0]} castShadow receiveShadow material={isPergola ? M.timber : fabric}>
+                <boxGeometry args={[st.width, isPergola ? 0.16 : 0.08, st.length]} />
+              </mesh>
+              {isPergola &&
+                Array.from({ length: Math.max(3, Math.round(st.width / 0.9)) }, (_, i) => i).map((i, _k, arr) => (
+                  <mesh key={i} position={[-st.width / 2 + 0.25 + (i * (st.width - 0.5)) / (arr.length - 1), h - 0.3, 0]} material={M.timber}>
+                    <boxGeometry args={[0.1, 0.26, st.length + 0.3]} />
+                  </mesh>
+                ))}
+              {!isPergola && (
+                // fascia edge band
+                <mesh position={[0, h - 0.13, 0]} material={steel}>
+                  <boxGeometry args={[st.width + 0.06, 0.1, st.length + 0.06]} />
+                </mesh>
+              )}
+            </group>
+            <group ref={frame}>
+              {[-1, 1].map((sg) => (
+                <mesh key={`bu${sg}`} position={[0, h - 0.32, sg * (st.length / 2 - 0.25)]} material={isPergola ? M.timber : steel}>
+                  <boxGeometry args={[st.width - 0.1, isPergola ? 0.32 : 0.22, isPergola ? 0.16 : 0.14]} />
                 </mesh>
               ))}
-            {/* perimeter frame */}
-            {[[0, -st.length / 2, st.width, 0.12], [0, st.length / 2, st.width, 0.12]].map(([u, v, w, d], i) => (
-              <mesh key={`fr${i}`} position={[u, st.height - 0.12, v]} material={steel}>
-                <boxGeometry args={[w, 0.14, d]} />
-              </mesh>
-            ))}
-            {[[-st.width / 2, 0], [st.width / 2, 0]].map(([u, v], i) => (
-              <mesh key={`fs${i}`} position={[u, st.height - 0.12, v]} material={steel}>
-                <boxGeometry args={[0.12, 0.14, st.length]} />
-              </mesh>
-            ))}
+              {[-1, 1].map((sg) => (
+                <mesh key={`bv${sg}`} position={[sg * (st.width / 2 - 0.25), h - 0.32, 0]} material={isPergola ? M.timber : steel}>
+                  <boxGeometry args={[isPergola ? 0.16 : 0.14, isPergola ? 0.32 : 0.22, st.length - 0.1]} />
+                </mesh>
+              ))}
+            </group>
           </>
         )}
         {st.type === 'screen' && (
@@ -273,28 +249,53 @@ export function StructureMesh({ st, selected, pulse, interactive, onSelect, onDr
           </mesh>
         )}
         {posts.map(([u, v], i) => (
-          <mesh key={`p${i}`} position={[u, (st.height - 0.1) / 2, v]} castShadow material={st.type === 'pergola' ? timberDark : steel}>
-            {st.type === 'pergola' ? <boxGeometry args={[0.18, st.height - 0.1, 0.18]} /> : <cylinderGeometry args={[0.07, 0.08, st.height - 0.1, 10]} />}
-          </mesh>
+          <group key={`p${i}`} position={[u, 0, v]}>
+            <mesh position={[0, (h - 0.42) / 2, 0]} castShadow material={isPergola ? M.timber : steel}>
+              {isPergola ? <boxGeometry args={[0.2, h - 0.42, 0.2]} /> : <cylinderGeometry args={[0.075, 0.085, h - 0.42, 12]} />}
+            </mesh>
+            <mesh position={[0, 0.03, 0]} material={steel}>
+              <boxGeometry args={[0.36, 0.06, 0.36]} />
+            </mesh>
+          </group>
         ))}
-        {outline && <SelectionOutline st={st} />}
-        {ghost && null}
+        {outline && <SelectionOutline st={st} color={outline} dashed={!selected && !flash} />}
+        {explode && st.type !== 'screen' && <ExplodeLabels st={st} />}
       </group>
     </group>
   );
 }
 
-function SelectionOutline({ st }: { st: Structure }) {
-  const geo = useMemo(() => {
-    const h = st.type === 'screen' ? st.height - (st.base ?? 0) : st.height;
-    const b = new THREE.BoxGeometry(st.width + 0.3, h + 0.2, (st.type === 'screen' ? 0.08 : st.length) + 0.3);
-    return new THREE.EdgesGeometry(b);
-  }, [st.width, st.length, st.height, st.base, st.type]);
-  const y = st.type === 'screen' ? ((st.base ?? 0) + st.height) / 2 : st.height / 2;
+function ExplodeLabels({ st }: { st: Structure }) {
+  const x = st.width / 2 + 0.9;
   return (
-    <lineSegments geometry={geo} position={[0, y, 0]}>
-      <lineBasicMaterial color="#c28b43" />
-    </lineSegments>
+    <group>
+      <Label text={st.type === 'pergola' ? 'Solid timber roof deck' : 'Opaque fabric roof'} sub="analysed plate" position={[x, st.height + 2.2, 0]} height={0.75} />
+      <Label text="Perimeter beams" sub="illustrative" position={[x, st.height + 0.7, 0]} height={0.6} />
+      <Label text="Posts + base plates" sub="not a structural design" position={[x, st.height * 0.45, 0]} height={0.6} />
+    </group>
+  );
+}
+
+function SelectionOutline({ st, color, dashed }: { st: Structure; color: string; dashed?: boolean }) {
+  const pts = useMemo(() => {
+    const hw = st.width / 2 + 0.2, hl = (st.type === 'screen' ? 0.04 : st.length / 2) + 0.2;
+    const y = 0.05;
+    // corner brackets on the ground, architectural-drawing style
+    const L = Math.min(1.2, hw * 0.6, Math.max(0.3, hl * 0.6));
+    const segs: [number, number, number][][] = [];
+    for (const sx of [-1, 1])
+      for (const sz of [-1, 1]) {
+        const c: [number, number, number] = [sx * hw, y, sz * hl];
+        segs.push([[c[0] - sx * L, y, c[2]], c, [c[0], y, c[2] - sz * Math.min(L, hl)]]);
+      }
+    return segs;
+  }, [st.width, st.length, st.type]);
+  return (
+    <group>
+      {pts.map((p, i) => (
+        <Line key={i} points={p} color={color} lineWidth={2.2} dashed={dashed} dashSize={0.25} gapSize={0.15} />
+      ))}
+    </group>
   );
 }
 

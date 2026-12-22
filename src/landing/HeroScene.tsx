@@ -82,12 +82,12 @@ function Director({ story, sc, reduced }: { story: MutableRefObject<StoryState>;
         ref={light}
         castShadow
         color="#fff4e2"
-        shadow-mapSize={[2048, 2048]}
-        shadow-camera-left={-42}
-        shadow-camera-right={42}
-        shadow-camera-top={42}
-        shadow-camera-bottom={-42}
-        shadow-camera-far={220}
+        shadow-mapSize={[4096, 4096]}
+        shadow-camera-left={-60}
+        shadow-camera-right={60}
+        shadow-camera-top={60}
+        shadow-camera-bottom={-60}
+        shadow-camera-far={260}
         shadow-bias={-0.0004}
         shadow-normalBias={0.03}
       />
@@ -131,15 +131,15 @@ export default function HeroScene({
       camera={{ position: [44, 30, 50], fov: 36, near: 0.5, far: 900 }}
       onCreated={({ gl, scene }) => {
         gl.toneMapping = THREE.ACESFilmicToneMapping;
-        scene.background = new THREE.Color('#f0e8da');
-        scene.fog = new THREE.Fog('#efe7d8', 110, 300);
+        scene.background = new THREE.Color('#eeeae1');
+        scene.fog = new THREE.Fog('#eeeae1', 150, 420);
       }}
       aria-label="Animated 3D courtyard illustrating the story"
     >
       <Director story={story} sc={sc} reduced={reduced} />
       <Ground site={sc.site} />
       <ZoneFloors zones={sc.zones} />
-      <Buildings site={sc.site} />
+      <Buildings site={sc.site} zones={sc.zones} time={7 * 60 + 30} />
       {sc.structures.map((st) => (
         <StructureMesh key={st.id} st={st} />
       ))}

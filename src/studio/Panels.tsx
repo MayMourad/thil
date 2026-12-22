@@ -5,7 +5,7 @@ import { DATE_PRESETS, LOCATION_PRESETS } from '../engine/scene';
 import { fmtMinutes, parseHHMM, parseISODate } from '../engine/solar';
 import { STRUCTURE_LIMITS, footprint, placementIssue, validateStructure } from '../engine/geometry';
 import { fmtAED, interventionCost, structureCost } from '../engine/cost';
-import type { Structure, StructureType } from '../engine/types';
+import type { Scenario, Structure, StructureType } from '../engine/types';
 
 const TYPE_LABEL: Record<StructureType, string> = { canopy: 'Flat canopy', pergola: 'Solid-roof pergola', screen: 'Vertical screen' };
 
@@ -60,7 +60,7 @@ export function SitePanel() {
 
   return (
     <>
-      <Section title="Location" kicker="01 · Site">
+      <Section title="Location">
         <label className="field">
           <span className="lab">Preset</span>
           <select
@@ -85,7 +85,7 @@ export function SitePanel() {
         <p className="note">Courtyard geometry is a representative hypothetical model, not a survey of any named school.</p>
       </Section>
 
-      <Section title="Date & period" kicker="02 · Sun">
+      <Section title="Date & period">
         <div className="chips" role="group" aria-label="Seasonal presets">
           {DATE_PRESETS.map((p) => (
             <button
@@ -143,7 +143,7 @@ export function SitePanel() {
         </div>
       </Section>
 
-      <Section title="Budget" kicker="03 · Constraint">
+      <Section title="Budget">
         <Slider label="Intervention budget" unit="AED" min={0} max={200000} step={5000} value={sc.budget} onChange={(v) => patchScenario({ budget: v })} />
         <CostAssumptionsEditor />
       </Section>
@@ -177,6 +177,68 @@ function CostAssumptionsEditor() {
 }
 
 /* ------------------------------------------------------------------ design */
+const CATALOGUE: { type: StructureType; name: string; note: string; dims: string; proto: Structure }[] = [
+  {
+    type: 'canopy', name: 'Fabric canopy', dims: '8 × 6 m · h 4.0 m',
+    note: 'Ivory membrane on a slim steel frame. Analysed as a flat opaque roof.',
+    proto: { id: 'proto-c', type: 'canopy', cx: 0, cz: 0, width: 8, length: 6, height: 4, rotationDeg: 0 },
+  },
+  {
+    type: 'pergola', name: 'Timber pergola', dims: '8 × 6 m · h 3.2 m',
+    note: 'Solid timber roof deck on timber posts. Open-slat versions are not modelled.',
+    proto: { id: 'proto-p', type: 'pergola', cx: 0, cz: 0, width: 8, length: 6, height: 3.2, rotationDeg: 0 },
+  },
+  {
+    type: 'screen', name: 'Vertical screen', dims: '6 m long · 0.3–3.0 m',
+    note: 'Opaque upright panel against low morning or afternoon sun.',
+    proto: { id: 'proto-s', type: 'screen', cx: 0, cz: 0, width: 6, length: 0.2, height: 3, base: 0.3, rotationDeg: 0 },
+  },
+];
+
+/** Line-drawn axonometric of each supported structure (what the engine analyses is shaded). */
+function TypeGlyph({ type }: { type: StructureType }) {
+  const ink = '#242b29';
+  if (type === 'screen')
+    return (
+      <svg viewBox="0 0 96 64" aria-hidden="true">
+        <path d="M14 50 L60 36 L84 44 L38 58 Z" fill="none" stroke={ink} strokeOpacity=".25" />
+        <path d="M24 46 L24 18 L70 4 L70 32 Z" fill="#b98458" fillOpacity=".55" stroke={ink} />
+        <path d="M24 46 L70 32" stroke={ink} />
+        {[30, 42, 54, 64].map((x, i) => <path key={i} d={`M${x} ${44 - i * 3.6} L${x} ${50 - i * 3.6}`} stroke={ink} />)}
+      </svg>
+    );
+  const roof = type === 'pergola' ? '#c08a58' : '#f1eadc';
+  return (
+    <svg viewBox="0 0 96 64" aria-hidden="true">
+      <path d="M10 48 L50 36 L86 46 L46 58 Z" fill="#526d63" fillOpacity=".14" stroke={ink} strokeOpacity=".25" />
+      {[[18, 46], [50, 37], [78, 45], [46, 56]].map(([x, y], i) => <path key={i} d={`M${x} ${y} L${x} ${y - 26}`} stroke={ink} strokeWidth="1.4" />)}
+      <path d="M12 20 L50 9 L84 19 L46 31 Z" fill={roof} stroke={ink} strokeWidth="1.2" />
+      {type === 'pergola' && [0, 1, 2, 3, 4].map((i) => <path key={i} d={`M${19 + i * 7} ${18 + i * 2.2} L${53 + i * 7} ${8 + i * 2.2}`} stroke={ink} strokeOpacity=".45" />)}
+    </svg>
+  );
+}
+
+function Catalogue({ onPlace }: { onPlace: (t: StructureType) => void }) {
+  const cost = useStore((s) => s.scenario.cost);
+  return (
+    <div className="catalogue" role="list" aria-label="Intervention catalogue">
+      {CATALOGUE.map((c) => (
+        <div className="cat" role="listitem" key={c.type}>
+          <TypeGlyph type={c.type} />
+          <div className="cat-body">
+            <b>{c.name}</b>
+            <span className="num muted">{c.dims} · ≈ {fmtAED(structureCost(c.proto, cost).total)}</span>
+            <p>{c.note}</p>
+          </div>
+          <button className="btn sm ghost" onClick={() => onPlace(c.type)} data-testid={`add-${c.type}`} aria-label={`Place ${c.name.toLowerCase()}`}>
+            Place
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 export function DesignPanel() {
   const sc = useStore((s) => s.scenario);
   const selectedId = useStore((s) => s.selectedId);
@@ -188,14 +250,8 @@ export function DesignPanel() {
 
   return (
     <>
-      <Section title="Shading interventions" kicker="Design">
-        <div className="addrow">
-          {(['canopy', 'pergola', 'screen'] as StructureType[]).map((t) => (
-            <button key={t} className="btn sm ghost" onClick={() => add(t)}>
-              + {TYPE_LABEL[t]}
-            </button>
-          ))}
-        </div>
+      <Section title="Shading interventions">
+        <Catalogue onPlace={add} />
         <ul className="slist">
           {sc.structures.map((st) => (
             <li key={st.id}>
@@ -261,8 +317,11 @@ function Inspector({ st }: { st: Structure }) {
       </dl>
       {errs.length > 0 && <p className="err">{errs.join(' · ')} — excluded from analysis until fixed.</p>}
       {!errs.length && issue && <p className="warn">Placement check: {issue.replace(/-/g, ' ')}.</p>}
-      <p className="note">Drag the structure in the scene to move it (snaps to 0.25 m). Posts are drawn for realism; the analysis models the opaque roof or panel only.</p>
-      <button className="btn sm ghost danger" onClick={() => remove(st.id)}>Remove structure</button>
+      <p className="note">In the scene: drag the structure to move it, the white handles to resize, the ring knob to rotate and the arrow to set height. Shift gives finer steps; placements that leave the courtyard or overlap a building or structure are refused. Posts are drawn for realism; the analysis models the opaque roof or panel only.</p>
+      <div className="addrow">
+        <button className="btn sm ghost" onClick={() => useStore.getState().duplicateStructure(st.id)} disabled={st.existing}>Duplicate</button>
+        <button className="btn sm ghost danger" onClick={() => remove(st.id)}>Remove structure</button>
+      </div>
     </Section>
   );
 }
@@ -319,7 +378,7 @@ export function OptimisePanel() {
   const applied = r?.added.length ? sc.structures.some((s) => s.label?.startsWith('Recommended')) : false;
 
   return (
-    <Section title="Find the best shade for the budget" kicker="Optimise">
+    <Section title="Find the best shade for the budget">
       <div className="grid2">
         <Slider label="Budget" unit="AED" min={0} max={200000} step={5000} value={sc.budget} onChange={(v) => patchScenario({ budget: v })} />
         <Slider label="Max new structures" unit="" min={1} max={3} step={1} value={cfg.maxStructures} onChange={(v) => setCfg({ maxStructures: v })} />
@@ -381,8 +440,58 @@ export function OptimisePanel() {
           </button>
         </div>
       )}
+      {r && opt.status !== 'running' && r.gallery?.length > 0 && <CandidateGallery />}
       {r && <Link to="/results" className="linkbtn">Open scenario comparison →</Link>}
     </Section>
+  );
+}
+
+/** Plan thumbnail drawn from the real scene geometry (not an illustration). */
+export function PlanThumb({ sc, st, w = 132 }: { sc: Scenario; st?: Structure | null; w?: number }) {
+  const x0 = -27, x1 = 26, z0 = -24, z1 = 16;
+  const k = w / (x1 - x0);
+  const P = (pts: [number, number][]) => pts.map(([x, z]) => `${((x - x0) * k).toFixed(1)},${((z - z0) * k).toFixed(1)}`).join(' ');
+  return (
+    <svg viewBox={`0 0 ${w} ${(z1 - z0) * k}`} width={w} aria-hidden="true" className="planthumb">
+      <rect x={(sc.site.minX - x0) * k} y={(sc.site.minZ - z0) * k} width={(sc.site.maxX - sc.site.minX) * k} height={(sc.site.maxZ - sc.site.minZ) * k} fill="#efe8da" />
+      {sc.zones.filter((z) => z.priority > 0).map((z) => (
+        <rect key={z.id} x={(z.minX - x0) * k} y={(z.minZ - z0) * k} width={(z.maxX - z.minX) * k} height={(z.maxZ - z.minZ) * k} fill={z.color} fillOpacity={0.22} />
+      ))}
+      {sc.site.buildings.map((b) => (
+        <rect key={b.id} x={(b.minX - x0) * k} y={(b.minZ - z0) * k} width={(b.maxX - b.minX) * k} height={(b.maxZ - b.minZ) * k} fill="#cdbca2" stroke="#242b29" strokeWidth={0.4} />
+      ))}
+      {sc.structures.map((x) => (
+        <polygon key={x.id} points={P(footprint(x))} fill="none" stroke="#242b29" strokeWidth={0.6} strokeDasharray="1.5 1" />
+      ))}
+      {st && <polygon points={P(footprint(st))} fill="#c28b43" fillOpacity={0.85} stroke="#242b29" strokeWidth={0.7} />}
+    </svg>
+  );
+}
+
+function CandidateGallery() {
+  const r = useStore((s) => s.opt.result)!;
+  const sc = useStore((s) => s.scenario);
+  const budget = sc.budget;
+  return (
+    <div className="gallery">
+      <h4>Best distinct candidates evaluated</h4>
+      <p className="note">Top result of each size, height and orientation family in the first search round, exactly as scored by the engine. Place one to try it in the scene.</p>
+      <ol className="gal">
+        {r.gallery.map((c, i) => (
+          <li key={c.st.id} className={i === 0 ? 'best' : ''}>
+            <PlanThumb sc={sc} st={c.st} />
+            <div className="gal-meta num">
+              <b>USI {c.usi.toFixed(1)}</b>
+              <span>+{c.gain.toFixed(1)} pts</span>
+              <span>{fmtAED(c.cost)}{c.cost > budget ? ' · over budget' : ''}</span>
+              <span className="muted">{c.st.width}×{c.st.length} m {c.st.type}</span>
+              <span className="muted">h {c.st.height} m · {c.st.rotationDeg}°</span>
+            </div>
+            <button className="btn sm ghost" onClick={() => useStore.getState().placeCandidate(c.st)} aria-label={`Place candidate ${i + 1}`}>Place</button>
+          </li>
+        ))}
+      </ol>
+    </div>
   );
 }
 

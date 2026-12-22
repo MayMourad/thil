@@ -1,11 +1,12 @@
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
+import { hasWebGL } from '../components/webgl';
 import { Link, useNavigate } from 'react-router-dom';
 import { useStore } from '../state/store';
 import { useComparison } from './useComparison';
 import ShadeMap from '../components/ShadeMap';
 import { C_BASE, C_PROP, LineChart, PairedBars, Scatter } from '../charts/Charts';
 import { fmtAED, interventionCost } from '../engine/cost';
-import { fmtMinutes } from '../engine/solar';
+import { fmtMinutes, solarPosition } from '../engine/solar';
 import type { AnalysisResult } from '../engine/analysis';
 import type { Scenario } from '../engine/types';
 
@@ -54,6 +55,7 @@ export default function ResultsPage() {
       {base && (
         <>
           <MetricStrip baseline={baseline} proposal={chosen?.scenario ?? null} rb={base} rp={prop} />
+          {prop && chosen && <Compare3D baseline={baseline} proposal={chosen.scenario} rb={base} rp={prop} />}
           <section className="pgrid two">
             <div className="block">
               <h2 className="h2">Plan-view shade over the analysis period</h2>
@@ -187,6 +189,85 @@ function MetricStrip({ baseline, proposal, rb, rp }: { baseline: Scenario; propo
   );
 }
 
+const CompareCanvas = lazy(() => import('../three/CompareCanvas'));
+
+/** Rendered before/after with a draggable divider; same camera, sun and time on both sides. */
+function Compare3D({ baseline, proposal, rb, rp }: { baseline: Scenario; proposal: Scenario; rb: AnalysisResult; rp: AnalysisResult }) {
+  const [split, setSplit] = useState(0.88);
+  const [time, setTime] = useState(9 * 60 + 50);
+  // opening reveal: sweep the divider from mostly-baseline to mostly-proposal (once)
+  useEffect(() => {
+    const target = 0.26;
+    if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setSplit(target); return; }
+    let raf = 0;
+    const t0 = performance.now() + 700;
+    const tick = (t: number) => {
+      const k = Math.min(1, Math.max(0, (t - t0) / 1800));
+      const e = 1 - Math.pow(1 - k, 4);
+      setSplit(0.88 + (target - 0.88) * e);
+      if (k < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, []);
+  const [overlay, setOverlay] = useState(false);
+  const [webgl] = useState(hasWebGL);
+  const box = useRef<HTMLDivElement>(null);
+  const dragging = useRef(false);
+  const same = baseline.location.latitude === proposal.location.latitude && baseline.location.longitude === proposal.location.longitude && baseline.analysis.date === proposal.analysis.date;
+  if (!webgl) return null;
+  const move = (clientX: number) => {
+    const r = box.current?.getBoundingClientRect();
+    if (r) setSplit(Math.min(0.97, Math.max(0.03, (clientX - r.left) / r.width)));
+  };
+  const sun = solarPosition(baseline.location, baseline.analysis.date, time);
+  return (
+    <section className="block cmp3d" data-testid="compare-3d">
+      <div className="cmp3d-head">
+        <h2 className="h2">Before and after, rendered</h2>
+        <p className="note">One camera, one sun: {baseline.location.label}, {baseline.analysis.date}. Drag the divider; orbit the model; move the time. Rendered shadows come from the same sun vector the engine uses.</p>
+      </div>
+      {!same && <p className="warn">The two scenes use different locations or dates; the render uses the baseline’s sun for both.</p>}
+      <div className="cmp3d-stage" ref={box}>
+        <Suspense fallback={<div className="stage-loading eyebrow">Loading 3D comparison…</div>}>
+          <CompareCanvas baseline={baseline} proposal={proposal} rb={rb} rp={rp} time={time} split={split} overlay={overlay} />
+        </Suspense>
+        <span className="cmp3d-tag l">Baseline · USI {rb.overall.usi?.toFixed(1) ?? '—'}</span>
+        <span className="cmp3d-tag r">Proposal · USI {rp.overall.usi?.toFixed(1) ?? '—'}</span>
+        <div
+          className="cmp3d-divider"
+          style={{ left: `${split * 100}%` }}
+          role="slider"
+          tabIndex={0}
+          aria-label="Before and after divider"
+          aria-valuemin={0}
+          aria-valuemax={100}
+          aria-valuenow={Math.round(split * 100)}
+          onPointerDown={(e) => { dragging.current = true; move(e.clientX); (e.target as Element).setPointerCapture(e.pointerId); }}
+          onPointerMove={(e) => dragging.current && move(e.clientX)}
+          onPointerUp={() => { dragging.current = false; }}
+          onKeyDown={(e) => {
+            if (e.key === 'ArrowLeft') setSplit((v) => Math.max(0.03, v - 0.05));
+            if (e.key === 'ArrowRight') setSplit((v) => Math.min(0.97, v + 0.05));
+          }}
+        >
+          <i />
+        </div>
+      </div>
+      <div className="cmp3d-ctl">
+        <label className="field inline">
+          <span className="lab">Time <b className="num">{fmtMinutes(time)}</b> <span className="num muted">alt {sun.altitudeDeg.toFixed(1)}°</span></span>
+          <input type="range" min={rb.settings.startMin} max={rb.settings.endMin} step={5} value={time} onChange={(e) => setTime(+e.target.value)} aria-label="Time of day for the rendered comparison" />
+        </label>
+        <div className="seg" role="group" aria-label="Comparison layer">
+          <button aria-pressed={!overlay} onClick={() => setOverlay(false)}>Rendered shadows</button>
+          <button aria-pressed={overlay} onClick={() => setOverlay(true)}>Period shade %</button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
 function BeforeAfter({ baseline, proposal, rb, rp }: { baseline: Scenario; proposal: Scenario; rb: AnalysisResult; rp: AnalysisResult }) {
   const [split, setSplit] = useState(50);
   const wrap = useRef<HTMLDivElement>(null);
@@ -206,7 +287,7 @@ function BeforeAfter({ baseline, proposal, rb, rp }: { baseline: Scenario; propo
           <ShadeMap scenario={baseline} values={rb.cellShade} grid={rb.grid} width={w} />
         </div>
         <div className="ba-line" style={{ left: `${split}%` }}><span>baseline ◂ ▸ proposal</span></div>
-        <input type="range" min={0} max={100} value={split} onChange={(e) => setSplit(+e.target.value)} aria-label="Before and after divider" />
+        <input type="range" min={0} max={100} value={split} onChange={(e) => setSplit(+e.target.value)} aria-label="Plan view before and after divider" />
       </div>
       <div className="ba-scale">
         <span className="num">0% shaded</span>

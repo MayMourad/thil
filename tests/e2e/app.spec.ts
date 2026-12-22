@@ -102,7 +102,7 @@ test.describe('studio', () => {
     await page.goto('/studio');
     await expect.poll(() => usi(page)).toBeGreaterThan(0);
     const before = await usi(page);
-    await page.getByRole('button', { name: /\+ .*canopy/i }).click();
+    await page.getByTestId('add-canopy').click();
     await expect(page.locator('.sitem.on')).toBeVisible();
     // a new canopy is placed at (0, 3), over the morning assembly area
     await expect(page.locator('.rail.right')).toContainText(/Inspector · /);
@@ -127,12 +127,57 @@ test.describe('studio', () => {
     await page.goto('/results');
     await expect(page.getByTestId('metric-strip')).toBeVisible({ timeout: 60_000 });
     await expect(page.locator('body')).toContainText(/Baseline/);
+    await expect(page.getByTestId('compare-3d')).toBeVisible();
+    await expect(page.getByTestId('compare-3d')).toContainText(/Proposal · USI 50\.6/);
+    const slider = page.getByTestId('compare-3d').getByRole('slider', { name: 'Before and after divider' });
+    await slider.focus();
+    await page.keyboard.press('ArrowRight');
+    await expect(slider).toHaveAttribute('aria-valuenow', /\d+/);
+  });
+
+  test('direct manipulation: keyboard nudge, rotate, refuse, undo and redo', async ({ page }) => {
+    await page.goto('/studio');
+    await expect.poll(() => usi(page)).toBeGreaterThan(0);
+    await page.getByTestId('add-canopy').click();
+    const x = page.locator('.rail.right input[type=range]').first();
+    const x0 = parseFloat(await x.inputValue());
+    await page.locator('.stage canvas').first().hover();
+    await page.keyboard.press('Shift+ArrowRight');
+    await expect.poll(async () => parseFloat(await x.inputValue())).toBe(x0 + 1);
+    await page.keyboard.press('r');
+    const rot = page.locator('.rail.right input[type=range]').nth(5);
+    await expect.poll(async () => parseFloat(await rot.inputValue())).toBe(15);
+    // pushing far east must stop at the courtyard edge (placement refused, toast shown)
+    for (let i = 0; i < 30; i++) await page.keyboard.press('Shift+ArrowRight');
+    await expect(page.locator('.toast')).toContainText(/Placement refused/);
+    expect(parseFloat(await x.inputValue())).toBeLessThan(20);
+    // undo granularity depends on timing (edits within 0.9 s coalesce), so undo until history is empty
+    await page.getByTestId('undo').click();
+    await expect(page.getByTestId('redo')).toBeEnabled();
+    for (let i = 0; i < 60 && (await page.getByTestId('undo').isEnabled()); i++) await page.keyboard.press('Control+z');
+    await expect.poll(() => page.locator('.sitem').count()).toBe(1);
+    await page.keyboard.press('Control+Shift+z');
+    await expect.poll(() => page.locator('.sitem').count()).toBe(2);
+  });
+
+  test('sun path toggle, timeline moments and panel collapse', async ({ page }) => {
+    await page.goto('/studio');
+    await expect(page.getByTestId('sunpath')).toHaveAttribute('aria-pressed', 'true');
+    await page.getByRole('button', { name: /Lunch break/ }).click();
+    await expect(page.locator('.readout b')).toHaveText('11:55');
+    await page.getByRole('button', { name: 'Site', exact: true }).click();
+    await expect(page.locator('.rail.left')).toBeVisible();
+    await page.keyboard.press(']');
+    await expect(page.locator('.rail.right')).toBeHidden();
+    await page.keyboard.press(']');
+    await expect(page.locator('.rail.right')).toBeVisible();
   });
 
   test('exports: JSON, CSV and PNG download', async ({ page }) => {
     test.setTimeout(180_000); // PNG capture is slow under software WebGL in CI
     await page.goto('/studio');
     await expect.poll(() => usi(page)).toBeGreaterThan(0);
+    await page.getByRole('button', { name: 'Site', exact: true }).click();
     for (const [name, ext] of [
       ['Download scenario JSON', '.json'],
       ['Download results CSV', '.csv'],

@@ -287,3 +287,21 @@
 .m-head { display: block; }
 .m-head .toc { width: 100%; }
 .shademap { max-width: 100%; min-width: 0; grid-template-columns: minmax(0, 1fr); }
+
+/* rendered before / after */
+.cmp3d { display: grid; gap: 10px; }
+.cmp3d-head { display: grid; grid-template-columns: minmax(0, auto) minmax(0, 1fr); gap: 6px 24px; align-items: end; }
+.cmp3d-stage { position: relative; height: min(68vh, 620px); min-height: 360px; background: #eeeae1; border: 1px solid var(--rule-strong); overflow: hidden; touch-action: none; }
+.cmp3d-tag { position: absolute; top: 12px; font-family: var(--mono); font-size: 11.5px; padding: 4px 8px; background: var(--porcelain); border: 1px solid var(--rule-strong); pointer-events: none; }
+.cmp3d-tag.l { left: 12px; }
+.cmp3d-tag.r { right: 12px; background: var(--ink); color: var(--limestone); border-color: var(--ink); }
+.cmp3d-divider { position: absolute; top: 0; bottom: 0; width: 36px; margin-left: -18px; cursor: ew-resize; display: grid; place-items: center; z-index: 2; touch-action: none; }
+.cmp3d-divider::before { content: ''; position: absolute; top: 0; bottom: 0; left: 50%; width: 2px; margin-left: -1px; background: var(--porcelain); box-shadow: 0 0 0 1px rgba(36, 43, 41, 0.35); }
+.cmp3d-divider i { position: relative; width: 30px; height: 30px; border-radius: 50%; background: var(--porcelain); border: 1px solid var(--ink); box-shadow: 0 6px 16px -8px rgba(36, 43, 41, 0.6); }
+.cmp3d-divider i::before, .cmp3d-divider i::after { content: ''; position: absolute; top: 50%; width: 0; height: 0; border: 5px solid transparent; margin-top: -5px; }
+.cmp3d-divider i::before { left: 4px; border-right-color: var(--ink); }
+.cmp3d-divider i::after { right: 4px; border-left-color: var(--ink); }
+.cmp3d-divider:focus-visible i { outline: 2px solid var(--ochre); outline-offset: 2px; }
+.cmp3d-ctl { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; }
+.cmp3d-ctl .field.inline { display: grid; gap: 4px; min-width: min(420px, 100%); flex: 1; }
+@media (max-width: 760px) { .cmp3d-head { grid-template-columns: 1fr; } .cmp3d-stage { height: 52vh; } }

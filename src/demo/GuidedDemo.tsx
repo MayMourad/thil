@@ -42,7 +42,7 @@ function buildSteps(reduced: boolean): Step[] {
       route: '/studio',
       dur: 13,
       target: '.timeline',
-      enter: () => { st().setMode('solar'); st().setView('east'); },
+      enter: () => { st().setMode('solar'); st().setShowSunPath(true); st().setView('west'); },
       drive: (f) => st().setTime(reduced ? [7 * 60, 12 * 60, 16 * 60][Math.min(2, Math.floor(f * 3))] : 6 * 60 + 30 + f * 11 * 60),
     },
     {
@@ -87,11 +87,42 @@ function buildSteps(reduced: boolean): Step[] {
       },
     },
     {
+      title: 'Shape it by hand',
+      body: 'Select any proposed structure and work on it directly in the model: drag it, pull its edge handles, turn the ring knob, raise the arrow. Each change is checked against the courtyard boundary and re-analysed. The assembly view is illustrative, not an engineering design.',
+      route: '/studio',
+      dur: 12,
+      enter: () => {
+        const s = st();
+        const rec = s.scenario.structures.find((x) => x.label?.startsWith('Recommended'));
+        if (rec) s.select(rec.id);
+        s.setMode('architectural');
+        s.setExplode(false);
+        setTimeout(() => st().setView('detail'), 60);
+      },
+      drive: (f) => {
+        const s = st();
+        const rec = s.scenario.structures.find((x) => x.id === s.selectedId);
+        if (!rec || reduced) return;
+        const base = 90;
+        const want = f < 0.25 ? base : f < 0.45 ? base - 15 * ((f - 0.25) / 0.2) : f < 0.6 ? base - 15 + 15 * ((f - 0.45) / 0.15) : base;
+        const r = Math.round(want / 5) * 5;
+        if (r !== rec.rotationDeg) s.tryUpdateStructure(rec.id, { rotationDeg: r });
+        const ex = f > 0.68 && f < 0.95;
+        if (ex !== s.explode) s.setExplode(ex);
+      },
+    },
+    {
       title: 'Before and after',
       body: 'Baseline and proposal are saved and compared side by side: USI, coverage, hourly profile, zone-by-zone shade and the same design tested across the seasons.',
       route: '/results',
       dur: 14,
-      enter: () => st().saveComparison(),
+      enter: () => {
+        const s = st();
+        s.setExplode(false);
+        const rec = s.scenario.structures.find((x) => x.label?.startsWith('Recommended'));
+        if (rec && rec.rotationDeg !== 90) s.tryUpdateStructure(rec.id, { rotationDeg: 90 });
+        s.saveComparison();
+      },
     },
     {
       title: 'A printable assessment',
@@ -150,6 +181,7 @@ export default function GuidedDemo() {
     token.current++;
     setActive(false);
     setBusy(false);
+    st().setExplode(false);
     if (restore && snapshot.current) {
       const { scenario, saved, time } = snapshot.current;
       useStore.setState({ saved, time });

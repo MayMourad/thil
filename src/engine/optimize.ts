@@ -62,7 +62,17 @@ export interface OptimizeResult {
   rounds: RoundSummary[];
   scatter: CandidateRecord[];
   pareto: CandidateRecord[];
+  /** best distinct round-1 candidates (one per type/size/height/orientation family), as evaluated */
+  gallery: GalleryCandidate[];
   durationMs: number;
+}
+
+export interface GalleryCandidate {
+  st: Structure;
+  usi: number;
+  cost: number;
+  /** USI points over the baseline */
+  gain: number;
 }
 
 const SIZES: Record<StructureType, [number, number][]> = {
@@ -154,7 +164,7 @@ export function optimize(scIn: Scenario, cfg: OptimizeConfig, onProgress?: (p: n
   const baselineUsi = den > 0 ? (100 * num) / den : null;
   const base: OptimizeResult = {
     config: cfg, feasible: false, message: '', baselineUsi, proposedUsi: baselineUsi, verifiedUsi: baselineUsi,
-    added: [], totalCost: 0, generated: 0, evaluated: 0, rejected: emptyRejects(), rounds: [], scatter: [], pareto: [],
+    added: [], totalCost: 0, generated: 0, evaluated: 0, rejected: emptyRejects(), rounds: [], scatter: [], pareto: [], gallery: [],
     durationMs: 0,
   };
   if (den === 0) {
@@ -290,6 +300,16 @@ export function optimize(scIn: Scenario, cfg: OptimizeConfig, onProgress?: (p: n
 
     const best = scored[0] ?? null;
     const prevUsi = (100 * currentNum) / den;
+    if (round === 1) {
+      const fam = new Set<string>();
+      for (const c of scored) {
+        const k = `${c.st.type}|${c.st.width}|${c.st.length}|${c.st.height}|${((c.st.rotationDeg % 180) + 180) % 180}`;
+        if (fam.has(k)) continue;
+        fam.add(k);
+        base.gallery.push({ st: { ...c.st, id: `cand-${base.gallery.length + 1}` }, usi: c.usi, cost: c.cost, gain: c.usi - prevUsi });
+        if (base.gallery.length >= 6) break;
+      }
+    }
     const gain = best ? best.usi - prevUsi : 0;
     base.generated += generated;
     base.evaluated += evaluated;

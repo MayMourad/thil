@@ -49,6 +49,19 @@ A time sample is *daylight* only if the apparent altitude is > 0°. Sunrise/suns
 
 Structure limits (enforced in UI, optimiser and analysis): canopy 2–20 m, height 2.7–7 m; pergola 2–16 m, height 2.7–5 m; screen length 1–16 m, height 1.5–5 m. Invalid structures are excluded from analysis with a warning, never silently scored.
 
+### Rendered model vs analysed model
+
+The render and the engine use the same sun vector. To keep the picture honest:
+
+- **Buildings.** Each rendered building fits exactly inside its analytical box. Arcades, windows and recesses are carved inward, and the roof sits at the box height. Merlons, roof plant and façade fins do not cast shadows.
+- **Structures.** For canopies and pergolas, the top of the rendered roof plate is at the analysed height *H*. Posts, beams, rafters and fascia are drawn but cast no analysed shade. The exploded assembly view moves them apart for explanation only.
+- **Palms.** Date palms stand outside the courtyard and do cast rendered shadows. `tests/decor.test.ts` sweeps the sun over altitudes 2–88° (3° steps) and all azimuths (4° steps) for ground points every 2 m. It asserts that any ray through a palm crown's bounding ellipsoid is also blocked by a building, so a palm never darkens a cell that the engine counts as sunlit. The result is 0 violations.
+- **Scale figures** are shown only in zones in use at the current time. Their small rendered shadows are not counted.
+
+### Direct manipulation
+
+Every edit goes through `placementIssue()`, the same feasibility test the optimiser uses: dragging, edge resizing, the rotation ring, the height arrow, keyboard nudges, duplication and gallery placement. A refused edit leaves the scene unchanged and shows the reason. Snapping is 0.25 m for position and size (0.05 m with Shift), 5° for rotation (1° with Shift) and 0.1 m for height. Values are clamped to the structure limits above.
+
 Placement feasibility (optimiser and UI warning): outside the courtyard boundary, overlapping a building footprint, or overlapping another structure footprint (separating-axis test on rotated rectangles).
 
 ## 4. Shade analysis (`src/engine/analysis.ts`)
@@ -95,6 +108,8 @@ Greedy, deterministic, bounded search:
 7. **Verify** the final scene with `analyse()` from scratch; the UI shows both values.
 
 The result is the best design found within the searched space — **not** a proven global optimum.
+
+**Candidate gallery.** In the first round, the best-scoring candidate of each design family (type, size, height and orientation mod 180°) is kept. The top six are shown with their USI, gain and cost exactly as scored. A unit test re-analyses each one from scratch and reproduces its USI and cost.
 
 ## 7. Cost model (`src/engine/cost.ts`)
 

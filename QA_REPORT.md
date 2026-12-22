@@ -7,9 +7,9 @@ Date of final run: 22 December 2026. Environment: Windows 11, Node 24, Chromium 
 | Check | Command | Result |
 |---|---|---|
 | Type-check + production build | `npm run build` | ✅ clean (tsc -b, vite build) |
-| Engine unit tests | `npm test` | ✅ **25 / 25 passed** |
-| End-to-end tests | `npm run test:e2e` | ✅ **21 / 21 passed**, 0 flaky (4.8 min, software WebGL) |
-| Evidence capture | `npm run evidence` | ✅ 25 screenshots, 6 export files |
+| Unit tests | `npm test` | ✅ **30 / 30 passed** (25 engine + 1 palm-shadow consistency + 4 interaction/gallery) |
+| End-to-end tests | `npm run test:e2e` | ✅ **23 / 23 passed** (5.9 min, final build) |
+| Evidence capture | `npm run evidence` | ✅ 12 named + 14 supporting screenshots at 2880 × 1800, 5 export files. The scene-PNG download was cancelled by headless Chromium at device scale 2, so it is not in `exports/`. PNG export is covered by the e2e suite |
 | Lint | `npx oxlint src tests` | ⚠️ exit 0, no errors; React-compiler style warnings only (fast-refresh exports, a hook-dependency hint, ref/purity hints for `useFrame` and timestamps) |
 
 Raw results: `evidence/validation-results.json` (unit-test numbers), `evidence/e2e-results.json` (Playwright JSON report).
@@ -27,6 +27,17 @@ Raw results: `evidence/validation-results.json` (unit-test numbers), `evidence/e
 **Budget-constrained optimisation (4)** — respects budget and placement bounds and reports accurate candidate counts; reproducible for identical inputs; handles the no-feasible-candidate case (budget AED 1,000 → no change, over-budget rejections reported); applying the recommendation reproduces its calculated performance (re-verified USI equals search USI to 1e-6). Logged run: 7.09 → 50.64 with one 16 × 10 m canopy, AED 58,200.
 
 **Export and import (1)** — scenario JSON round-trips; CSV contains zone and per-sample rows; a wrong-schema file is rejected.
+
+## Refinement tests added (Dec 22, second release)
+
+- `tests/decor.test.ts`: for altitudes 2–88°, all azimuths and ground points every 2 m, every ray through a palm crown is also blocked by a building, so rendered palm shadows never contradict the analysis. **0 violations.**
+- `tests/interaction.test.ts`:
+  - undo/redo restores a whole drag gesture and the placement exactly;
+  - out-of-courtyard, building-overlap and oversize edits are refused and leave the structure unchanged;
+  - duplicate places a non-overlapping copy;
+  - each gallery candidate's USI and cost are reproduced by a fresh `analyse()`.
+- E2E: placing via the catalogue; keyboard nudge (Shift+→ = 1 m) and rotate (R = +15°); pushing past the edge shows “Placement refused” and stays inside; undo to empty and redo; sun-path toggle, the “Lunch break” moment sets 11:55, panel collapse with `]`; the rendered before/after shows “Proposal · USI 50.6” and its divider responds to the keyboard.
+- Scientific regression: baseline USI 7.1 / coverage 13.7 % and optimised USI 50.6 (+43.6, AED 58,200, 36,592 generated / 8,444 evaluated) are unchanged from v1. The engine files `solar.ts`, `analysis.ts`, `cost.ts` and `geometry.ts` were not modified.
 
 ## End-to-end tests (`tests/e2e/app.spec.ts`, Chromium 1440 × 900)
 
@@ -53,6 +64,16 @@ Raw results: `evidence/validation-results.json` (unit-test numbers), `evidence/e
 - Results and report reviewed at desktop and mobile widths; print stylesheet removes chrome; A4 PDF generated (`evidence/exports/thil-preliminary-assessment.pdf`).
 
 ## Issues found and fixed during QA
+
+| Issue (refinement) | Fix |
+|---|---|
+| Palm crowns could shade analysed cells | Palms moved to z ≈ −31.5/−33.3 behind the north wing, with a consistency test |
+| Gizmo handles and labels unreadable at model distance | Constant on-screen size for labels (px-based sprites) and distance-scaled handles |
+| Sun behind the camera in the East view of the demo and evidence | Solar step and shot use the South-west view |
+| Sun-path arc cut across the eye-level view | Hidden at eye level unless Solar mode is on |
+| Plan and 3D dividers shared one accessible name | Plan divider renamed “Plan view before and after divider” |
+| Undo granularity depends on timing on slow machines | Documented (edits within 0.9 s coalesce); test made timing-independent |
+
 
 | Issue | Fix |
 |---|---|

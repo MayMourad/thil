@@ -16,13 +16,33 @@ const MODES: { id: Mode; label: string; hint: string }[] = [
   { id: 'analysis', label: 'Analysis', hint: 'Calculated shade per sampling cell' },
   { id: 'activity', label: 'Activity', hint: 'Zones, priorities and who is outside now' },
 ];
-const VIEWS: { id: ViewPreset; label: string }[] = [
-  { id: 'perspective', label: 'Perspective' },
-  { id: 'top', label: 'Plan' },
-  { id: 'east', label: 'East' },
-  { id: 'west', label: 'South-west' },
-  { id: 'eye', label: 'Eye level' },
+const VIEWS: { id: ViewPreset; label: string; hint: string }[] = [
+  { id: 'perspective', label: 'Model', hint: 'Architectural perspective of the whole courtyard' },
+  { id: 'top', label: 'Plan', hint: 'Orthographic site plan for placement and measurement' },
+  { id: 'east', label: 'East', hint: 'Looking west across the courtyard' },
+  { id: 'west', label: 'South-west', hint: 'Looking north-east across the courtyard' },
+  { id: 'eye', label: 'Eye level', hint: 'Pedestrian view from the south-east corner, 1.65 m' },
+  { id: 'detail', label: 'Detail', hint: 'Close-up of the selected structure' },
 ];
+
+function Icon({ d, title }: { d: string; title?: string }) {
+  return (
+    <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden={title ? undefined : true}>
+      <path d={d} />
+    </svg>
+  );
+}
+const I = {
+  undo: 'M5 3 L2 6 L5 9 M2 6 H10 A4 4 0 0 1 10 14 H7',
+  redo: 'M11 3 L14 6 L11 9 M14 6 H6 A4 4 0 0 0 6 14 H9',
+  dup: 'M5 5 H13 V13 H5 Z M3 11 V3 H11',
+  del: 'M3 4 H13 M6 4 V2.5 H10 V4 M4.5 4 L5.3 14 H10.7 L11.5 4',
+  focus: 'M2 6 V2 H6 M10 2 H14 V6 M14 10 V14 H10 M6 14 H2 V10 M8 6.5 A1.5 1.5 0 1 0 8 9.5 A1.5 1.5 0 1 0 8 6.5',
+  explode: 'M3 4 H13 M3 8 H13 M5 12 V14 M11 12 V14 M8 2 V1',
+  sun: 'M8 5 A3 3 0 1 0 8 11 A3 3 0 1 0 8 5 M8 1 V2.5 M8 13.5 V15 M1 8 H2.5 M13.5 8 H15 M3 3 L4 4 M12 12 L13 13 M3 13 L4 12 M12 4 L13 3',
+  left: 'M2 2 H14 V14 H2 Z M6 2 V14',
+  right: 'M2 2 H14 V14 H2 Z M10 2 V14',
+};
 
 type Tab = 'design' | 'activity' | 'optimise';
 
@@ -42,6 +62,15 @@ export default function StudioPage() {
   const [webgl] = useState(hasWebGL);
   const [msg, setMsg] = useState<string | null>(null);
   const fileRef = useRef<HTMLInputElement>(null);
+  const panels = useStore((s) => s.panels);
+  const togglePanel = useStore((s) => s.togglePanel);
+  const past = useStore((s) => s.past.length);
+  const future = useStore((s) => s.future.length);
+  const selectedId = useStore((s) => s.selectedId);
+  const explode = useStore((s) => s.explode);
+  const showSunPath = useStore((s) => s.showSunPath);
+  const blocked = useStore((s) => s.blocked);
+  const sel = sc.structures.find((x) => x.id === selectedId) ?? null;
   const compassRef = useRef<HTMLDivElement>(null);
   const key = scenarioKey(sc);
 
@@ -56,6 +85,41 @@ export default function StudioPage() {
     window.addEventListener('thil:tab', h);
     return () => window.removeEventListener('thil:tab', h);
   }, []);
+
+  // keyboard: undo/redo, delete, duplicate, nudge, rotate, deselect, panels
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = e.target as HTMLElement | null;
+      if (t && (t.tagName === 'INPUT' || t.tagName === 'SELECT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
+      if (document.querySelector('[data-testid="demo"]')) return;
+      const S = useStore.getState();
+      const mod = e.ctrlKey || e.metaKey;
+      const st = S.scenario.structures.find((x) => x.id === S.selectedId);
+      if (mod && e.key.toLowerCase() === 'z') { e.preventDefault(); if (e.shiftKey) S.redo(); else S.undo(); return; }
+      if (mod && e.key.toLowerCase() === 'y') { e.preventDefault(); S.redo(); return; }
+      if (e.key === '[') { S.togglePanel('left'); return; }
+      if (e.key === ']') { S.togglePanel('right'); return; }
+      if (!st) return;
+      if (e.key === 'Escape') { S.select(null); S.setExplode(false); return; }
+      if (st.existing) return;
+      if (mod && e.key.toLowerCase() === 'd') { e.preventDefault(); S.duplicateStructure(st.id); return; }
+      if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); S.removeStructure(st.id); return; }
+      const step = e.shiftKey ? 1 : 0.25;
+      const nudge: Record<string, [number, number]> = { ArrowLeft: [-step, 0], ArrowRight: [step, 0], ArrowUp: [0, -step], ArrowDown: [0, step] };
+      if (nudge[e.key]) {
+        e.preventDefault();
+        S.tryUpdateStructure(st.id, { cx: +(st.cx + nudge[e.key][0]).toFixed(3), cz: +(st.cz + nudge[e.key][1]).toFixed(3) });
+        return;
+      }
+      if (e.key.toLowerCase() === 'r') S.tryUpdateStructure(st.id, { rotationDeg: (st.rotationDeg + (e.shiftKey ? -15 : 15) + 180) % 180 });
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, []);
+
+  useEffect(() => {
+    if (blocked) setMsg(`Placement refused: ${blocked.issue.replace(/-/g, ' ')}.`);
+  }, [blocked]);
 
   useEffect(() => {
     if (!msg) return;
@@ -85,10 +149,10 @@ export default function StudioPage() {
   };
 
   return (
-    <div className="studio">
-      <aside className="rail left" aria-label="Site and sun settings">
+    <div className="studio wb" data-left={panels.left ? 1 : 0} data-right={panels.right ? 1 : 0}>
+      <h1 className="sr">Design Studio</h1>
+      <aside className="rail left" aria-label="Site and sun settings" aria-hidden={!panels.left || undefined}>
         <div className="railhead">
-          <span className="eyebrow">Design Studio</span>
           <h2 className="serif">{sc.name}</h2>
           <p className="note">Representative hypothetical courtyard · {sc.location.label}</p>
         </div>
@@ -116,6 +180,21 @@ export default function StudioPage() {
             <FallbackPlan />
           )}
           <div className="hud tl">
+            <div className="toolbar" role="toolbar" aria-label="Design tools">
+              <button onClick={() => togglePanel('left')} aria-pressed={panels.left} title="Site, sun and files panel ( [ )"><Icon d={I.left} /><span>Site</span></button>
+              <span className="sep" />
+              <button onClick={() => useStore.getState().undo()} disabled={!past} title="Undo (Ctrl+Z)" data-testid="undo"><Icon d={I.undo} /><span className="sr">Undo</span></button>
+              <button onClick={() => useStore.getState().redo()} disabled={!future} title="Redo (Ctrl+Shift+Z)" data-testid="redo"><Icon d={I.redo} /><span className="sr">Redo</span></button>
+              <span className="sep" />
+              <button onClick={() => sel && useStore.getState().duplicateStructure(sel.id)} disabled={!sel || sel.existing} title="Duplicate selected (Ctrl+D)"><Icon d={I.dup} /><span className="sr">Duplicate</span></button>
+              <button onClick={() => sel && useStore.getState().removeStructure(sel.id)} disabled={!sel} title="Delete selected (Del)"><Icon d={I.del} /><span className="sr">Delete</span></button>
+              <button onClick={() => setView('detail')} disabled={!sel} title="Focus camera on the selected structure"><Icon d={I.focus} /><span className="sr">Focus</span></button>
+              <button onClick={() => useStore.getState().setExplode(!explode)} disabled={!sel || sel.type === 'screen'} aria-pressed={explode} title="Exploded assembly view (illustrative)" data-testid="explode"><Icon d={I.explode} /><span className="sr">Explode</span></button>
+              <span className="sep" />
+              <button onClick={() => useStore.getState().setShowSunPath(!showSunPath)} aria-pressed={showSunPath} title="Show the computed sun path — drag the sun to change the time" data-testid="sunpath"><Icon d={I.sun} /><span>Sun path</span></button>
+              <span className="sep" />
+              <button onClick={() => togglePanel('right')} aria-pressed={panels.right} title="Results and design panel ( ] )"><Icon d={I.right} /><span>Panel</span></button>
+            </div>
             <div className="seg" role="group" aria-label="Visualisation mode">
               {MODES.map((m) => (
                 <button key={m.id} aria-pressed={mode === m.id} title={m.hint} onClick={() => setMode(m.id)} data-testid={`mode-${m.id}`}>
@@ -134,7 +213,7 @@ export default function StudioPage() {
           <div className="hud br">
             <div className="seg views" role="group" aria-label="Camera view">
               {VIEWS.map((v) => (
-                <button key={v.id} aria-pressed={view === v.id} onClick={() => setView(v.id)} data-testid={`view-${v.id}`}>
+                <button key={v.id} aria-pressed={view === v.id} onClick={() => setView(v.id)} data-testid={`view-${v.id}`} title={v.hint} disabled={v.id === 'detail' && !sel}>
                   {v.label}
                 </button>
               ))}
@@ -148,15 +227,17 @@ export default function StudioPage() {
             <span className="eyebrow">study area 40 × 30 m</span>
           </div>
           <div className="hud bl">
-            <span className="eyebrow">{webgl ? 'Drag to orbit · scroll to zoom · drag a structure to move it' : 'WebGL unavailable — plan view fallback'}</span>
+            <span className="hint">{webgl ? 'Drag to orbit · scroll to zoom · click a structure, then drag it or its handles · drag the sun to change the time' : 'WebGL unavailable — plan view fallback'}</span>
           </div>
           {msg && <div className="toast" role="status">{msg}</div>}
         </div>
-        <Timeline />
-        <InstantBar time={time} />
+        <div className="dock">
+          <Timeline />
+          <InstantBar time={time} />
+        </div>
       </main>
 
-      <aside className="rail right" aria-label="Design, activity and optimisation">
+      <aside className="rail right" aria-label="Design, activity and optimisation" aria-hidden={!panels.right || undefined}>
         <MetricsPanel />
         <div className="tabs" role="tablist">
           {(['design', 'activity', 'optimise'] as Tab[]).map((t) => (

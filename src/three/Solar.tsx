@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { useThree } from '@react-three/fiber';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { useThree, type ThreeEvent } from '@react-three/fiber';
 import { Line } from '@react-three/drei';
 import { Label } from './Label';
 import * as THREE from 'three';
 import { shadowPolygon } from '../engine/geometry';
-import { solarPosition, sunVector, type GeoLocation } from '../engine/solar';
+import { fmtMinutes, solarPosition, sunVector, type GeoLocation } from '../engine/solar';
+import { useStore } from '../state/store';
 import type { ActivityZone, Structure } from '../engine/types';
 import { zoneWeight } from '../engine/analysis';
 
@@ -17,8 +18,8 @@ const smooth = (a: number, b: number, x: number) => {
 /** Sky tint driven by the same solar altitude the engine uses. */
 export function skyColor(alt: number): THREE.Color {
   const night = new THREE.Color('#1f2629');
-  const dawn = new THREE.Color('#eed8b6');
-  const day = new THREE.Color('#efe9dc');
+  const dawn = new THREE.Color('#ecdcc2');
+  const day = new THREE.Color('#eeeae1');
   if (alt <= -4) return night;
   if (alt < 8) return night.clone().lerp(dawn, smooth(-4, 8, alt));
   return dawn.clone().lerp(day, smooth(8, 35, alt));
@@ -28,14 +29,14 @@ export function skyColor(alt: number): THREE.Color {
  * Directional light positioned along the analytical sun vector.
  * Renderer light and analysis engine share `sun` — never an independent angle.
  */
-export function SunLight({ sun, altitude, shadowSize = 2048, extent = 42 }: { sun: [number, number, number]; altitude: number; shadowSize?: number; extent?: number }) {
+export function SunLight({ sun, altitude, shadowSize = typeof window !== 'undefined' && window.innerWidth > 900 ? 4096 : 2048, extent = 60 }: { sun: [number, number, number]; altitude: number; shadowSize?: number; extent?: number }) {
   const light = useRef<THREE.DirectionalLight>(null);
   const { scene } = useThree();
   const day = altitude > 0;
   const k = smooth(0, 15, altitude);
   useEffect(() => {
     scene.background = skyColor(altitude);
-    scene.fog = new THREE.Fog(skyColor(altitude), 120, 320);
+    scene.fog = new THREE.Fog(skyColor(altitude), 150, 420);
   }, [altitude, scene]);
   useEffect(() => {
     if (light.current) {
@@ -43,7 +44,7 @@ export function SunLight({ sun, altitude, shadowSize = 2048, extent = 42 }: { su
       light.current.target.updateMatrixWorld();
     }
   }, []);
-  const D = 80;
+  const D = 110;
   const warm = new THREE.Color('#ffd9a8').lerp(new THREE.Color('#fff6e8'), smooth(5, 40, altitude));
   return (
     <>
@@ -61,7 +62,7 @@ export function SunLight({ sun, altitude, shadowSize = 2048, extent = 42 }: { su
         shadow-camera-top={extent}
         shadow-camera-bottom={-extent}
         shadow-camera-near={1}
-        shadow-camera-far={220}
+        shadow-camera-far={260}
         shadow-bias={-0.0004}
         shadow-normalBias={0.03}
       />
@@ -69,46 +70,94 @@ export function SunLight({ sun, altitude, shadowSize = 2048, extent = 42 }: { su
   );
 }
 
-/** Sun trajectory for the analysed date, drawn on a 38 m radius dome. */
-export function SunPath({ loc, date, time, radius = 38 }: { loc: GeoLocation; date: string; time: number; radius?: number }) {
-  const { pts, hours } = useMemo(() => {
+/**
+ * Sun trajectory for the analysed date on a dome, computed with the same NOAA solar
+ * position used by the engine. The sun marker can be dragged along the trajectory: the
+ * nearest computed sample sets the local time, which drives light, shadows and overlays.
+ */
+export function SunPath({ loc, date, time, radius = 38, interactive = false, emphasis = true }: { loc: GeoLocation; date: string; time: number; radius?: number; interactive?: boolean; emphasis?: boolean }) {
+  const { pts, hours, samples } = useMemo(() => {
     const pts: THREE.Vector3[] = [];
     const hours: { p: [number, number, number]; h: number }[] = [];
-    for (let m = 0; m <= 24 * 60; m += 6) {
+    const samples: { m: number; p: THREE.Vector3 }[] = [];
+    for (let m = 0; m <= 24 * 60; m += 2) {
       const p = solarPosition(loc, date, m);
       if (p.altitudeDeg < -1) continue;
       const v = sunVector(Math.max(p.altitudeDeg, 0), p.azimuthDeg);
-      pts.push(new THREE.Vector3(v[0] * radius, v[1] * radius, v[2] * radius));
-      if (m % 60 === 0 && p.altitudeDeg > 0) hours.push({ p: [v[0] * radius, v[1] * radius, v[2] * radius], h: m / 60 });
+      const P = new THREE.Vector3(v[0] * radius, v[1] * radius, v[2] * radius);
+      if (m % 6 === 0) pts.push(P);
+      if (p.altitudeDeg > 0) samples.push({ m, p: P });
+      if (m % 60 === 0 && p.altitudeDeg > 0) hours.push({ p: [P.x, P.y, P.z], h: m / 60 });
     }
-    return { pts, hours };
+    return { pts, hours, samples };
   }, [loc, date, radius]);
+  const dragging = useRef(false);
+  const [hot, setHot] = useState(false);
   const cur = solarPosition(loc, date, time);
   const v = sunVector(cur.altitudeDeg, cur.azimuthDeg);
   const sunP: [number, number, number] = [v[0] * radius, v[1] * radius, v[2] * radius];
   if (pts.length < 2) return null;
+
+  const pick = (ray: THREE.Ray) => {
+    let best = samples[0], bd = Infinity;
+    for (const s of samples) {
+      const d = ray.distanceSqToPoint(s.p);
+      if (d < bd) { bd = d; best = s; }
+    }
+    if (best) useStore.getState().setTime(best.m);
+  };
+  const sunHandlers = interactive
+    ? {
+        onPointerDown: (e: ThreeEvent<PointerEvent>) => {
+          if (e.button !== 0) return;
+          e.stopPropagation();
+          dragging.current = true;
+          (e.target as unknown as Element).setPointerCapture?.(e.pointerId);
+          const S = useStore.getState();
+          S.setPlaying(false);
+          S.setDragging(true);
+        },
+        onPointerMove: (e: ThreeEvent<PointerEvent>) => {
+          if (!dragging.current) return;
+          e.stopPropagation();
+          pick(e.ray);
+        },
+        onPointerUp: (e: ThreeEvent<PointerEvent>) => {
+          if (!dragging.current) return;
+          dragging.current = false;
+          (e.target as unknown as Element).releasePointerCapture?.(e.pointerId);
+          useStore.getState().setDragging(false);
+        },
+        onPointerOver: (e: ThreeEvent<PointerEvent>) => { e.stopPropagation(); setHot(true); document.body.style.cursor = 'grab'; },
+        onPointerOut: () => { setHot(false); document.body.style.cursor = ''; },
+      }
+    : {};
   return (
     <group>
-      <Line points={pts} color="#c28b43" lineWidth={1.5} dashed dashSize={0.8} gapSize={0.5} />
+      <Line points={pts} color="#c28b43" lineWidth={emphasis ? 1.8 : 1.2} dashed dashSize={0.9} gapSize={0.6} transparent opacity={emphasis ? 1 : 0.75} />
       {hours.map((h) => (
         <group key={h.h} position={h.p}>
           <mesh>
-            <sphereGeometry args={[0.22, 12, 12]} />
+            <sphereGeometry args={[0.28, 12, 12]} />
             <meshBasicMaterial color="#9c6a2c" />
           </mesh>
-          <Label text={`${String(h.h).padStart(2, '0')}:00`} position={[0, 1.1, 0]} height={1.1} mono color="#9c6a2c" border={null} />
+          <Label text={`${String(h.h).padStart(2, '0')}:00`} position={[0, 1.4, 0]} height={emphasis ? 1.3 : 1.05} px={emphasis ? 13 : 11} mono color="#9c6a2c" border={null} bg={null} />
         </group>
       ))}
       {cur.isDay && (
         <>
-          <mesh position={sunP}>
-            <sphereGeometry args={[1.3, 24, 24]} />
-            <meshBasicMaterial color="#f2b35d" />
+          <mesh position={sunP} {...sunHandlers} scale={hot ? 1.18 : 1}>
+            <sphereGeometry args={[1.6, 32, 32]} />
+            <meshBasicMaterial color="#f4b45e" />
           </mesh>
-          <Line points={[[0, 0.05, 0], sunP]} color="#c28b43" lineWidth={1} transparent opacity={0.6} />
+          <mesh position={sunP} scale={hot ? 1.18 : 1}>
+            <sphereGeometry args={[2.6, 32, 32]} />
+            <meshBasicMaterial color="#f7c983" transparent opacity={0.28} depthWrite={false} />
+          </mesh>
+          {interactive && <Label text={fmtMinutes(time)} sub={`alt ${cur.altitudeDeg.toFixed(1)}° · az ${cur.azimuthDeg.toFixed(1)}°`} position={[sunP[0], sunP[1] + 3.8, sunP[2]]} height={1.5} px={17} />}
+          <Line points={[[0, 0.05, 0], sunP]} color="#c28b43" lineWidth={1} transparent opacity={0.55} />
         </>
       )}
-      {/* compass ring on the ground */}
       <CompassRing radius={radius} />
     </group>
   );
@@ -125,7 +174,7 @@ function CompassRing({ radius }: { radius: number }) {
     <group>
       <Line points={ring} color="#242b29" lineWidth={0.6} transparent opacity={0.35} />
       {labels.map(([l, a]) => (
-        <Label key={l} text={l} position={[Math.sin((a * Math.PI) / 180) * (radius + 2.5), 0.8, -Math.cos((a * Math.PI) / 180) * (radius + 2.5)]} height={2.2} mono bold color={l === 'N' ? '#9c6a2c' : '#242b29'} bg={null} border={null} />
+        <Label key={l} text={l} position={[Math.sin((a * Math.PI) / 180) * (radius + 2.5), 0.8, -Math.cos((a * Math.PI) / 180) * (radius + 2.5)]} height={2.2} px={15} mono bold color={l === 'N' ? '#9c6a2c' : '#242b29'} bg={null} border={null} />
       ))}
     </group>
   );
