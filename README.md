@@ -57,7 +57,7 @@ The app is a static SPA with no backend, accounts or paid services. `vercel.json
 npx vercel --prod     # or import the repository in the Vercel dashboard
 ```
 
-**Deployment status (22 Dec 2026):** live at **https://thil-lemon.vercel.app** (Vercel production, deployed with the Vercel CLI). Source: https://github.com/MayMourad/thil (private). The Vercel project is not linked to the GitHub repository, so pushes do not redeploy automatically; run `npx vercel deploy --prod` after changes, or connect the repository in the Vercel dashboard.
+**Deployment status (22 Dec 2026):** live at **https://thil-lemon.vercel.app** (Vercel production, deployed with the Vercel CLI). Source: https://github.com/MayMourad/thil (public). The Vercel project is not linked to the GitHub repository, so pushes do not redeploy automatically; run `npx vercel deploy --prod` after changes, or connect the repository in the Vercel dashboard.
 
 ## Project structure
 
