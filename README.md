@@ -6,7 +6,7 @@ THIL is a browser-based design studio that helps schools, municipalities and com
 
 Prototype for the **Tatweer Hackathon 2026 — Al Dhafra Students Track (Environment)**.
 
-**Live:** https://thil-lemon.vercel.app
+**Live:** https://thil-dhafra.vercel.app
 
 > The courtyard in THIL is a **representative hypothetical environment**. It is not a survey of ADNOC Schools, Madinat Zayed or any named institution. Schedules, priorities and costs are illustrative and editable.
 
@@ -57,7 +57,7 @@ The app is a static SPA with no backend, accounts or paid services. `vercel.json
 npx vercel --prod     # or import the repository in the Vercel dashboard
 ```
 
-**Deployment status (22 Dec 2026):** live at **https://thil-lemon.vercel.app** (Vercel production, deployed with the Vercel CLI). Source: https://github.com/MayMourad/thil (public). The Vercel project is not linked to the GitHub repository, so pushes do not redeploy automatically; run `npx vercel deploy --prod` after changes, or connect the repository in the Vercel dashboard.
+**Deployment status (22 Dec 2026):** live at **https://thil-dhafra.vercel.app** (Vercel production, deployed with the Vercel CLI). Source: https://github.com/MayMourad/thil (public). The Vercel project is not linked to the GitHub repository, so pushes do not redeploy automatically; run `npx vercel deploy --prod` after changes, or connect the repository in the Vercel dashboard.
 
 ## Project structure
 

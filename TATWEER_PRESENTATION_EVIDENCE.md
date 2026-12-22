@@ -11,7 +11,7 @@ Material to support the 10-slide Tatweer template. The slides themselves are **n
 - *The Architecture of Shade.* *Every shadow has a purpose.*
 - Tatweer Hackathon 2026 · Al Dhafra Students Track · Environment · ADNOC Schools, Madinat Zayed
 - Visual: `evidence/screenshots/01-landing-hero.png`
-- Live demo link: https://thil-lemon.vercel.app
+- Live demo link: https://thil-dhafra.vercel.app
 
 ## Slide 2 — Problem
 - Outdoor school and public spaces in Al Dhafra are used during hours of intense sun; at 23.65°N the noon sun is almost overhead in June (THIL engine: 89.8°) and still only 42.9° at the winter solstice.

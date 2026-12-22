@@ -72,7 +72,7 @@ Raw results: `evidence/validation-results.json` (unit-test numbers), `evidence/e
 - Real touch-gesture orbiting on phones (mobile layout tested by viewport emulation only).
 - Screen-reader walkthrough (semantic roles and labels are present; no assistive-technology session was run).
 - Performance on low-end hardware.
-- Deployed environment: only smoke-tested. Production deployment https://thil-lemon.vercel.app was checked on 22 Dec 2026: `/`, `/studio`, `/results`, `/report`, `/method`, the photo and favicon return HTTP 200 (SPA rewrites work, no deployment protection); in a browser the studio rendered 3D, loaded the analysis Web Worker, and the optimiser returned 7.1 → 50.6 with no console errors. The full Playwright suite was run against the local production build, not against the live URL.
+- Deployed environment: only smoke-tested. Production deployment https://thil-dhafra.vercel.app was checked on 22 Dec 2026: `/`, `/studio`, `/results`, `/report`, `/method`, the photo and favicon return HTTP 200 (SPA rewrites work, no deployment protection); in a browser the studio rendered 3D, loaded the analysis Web Worker, and the optimiser returned 7.1 → 50.6 with no console errors. The full Playwright suite was run against the local production build, not against the live URL.
 
 ## Notes on the test environment
 
