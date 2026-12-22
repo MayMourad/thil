@@ -1,0 +1,64 @@
+{
+  "generatedAt": "2026-12-22T18:06:47.947Z",
+  "spa": {
+    "zenith": 50.10863785712147,
+    "azimuth": 194.3425828614795,
+    "dZen": -0.0029821428785297144,
+    "dAz": 0.0023428614795193425
+  },
+  "suncalc": {
+    "samples": 139,
+    "maxAltitudeDiffDeg": 0.011029132063910652,
+    "maxAzimuthDiffDeg": 0.03234894405943578
+  },
+  "seasonal": {
+    "winterNoon": 743.3881058952094,
+    "winterAlt": 42.92834990847555,
+    "summerNoon": 747.1273641479977,
+    "summerAlt": 89.78509825738833
+  },
+  "shadowLength": {
+    "H": 3,
+    "alt": 30,
+    "expected": 5.196152422706632
+  },
+  "convergence": {
+    "1": 13.06553171641791,
+    "2": 12.058823529411764,
+    "0.5": 13.346840018656716,
+    "0.25": 13.418624650186567
+  },
+  "baseline": {
+    "usi": 7.08955223880597,
+    "coverage": 0.1373207885304659
+  },
+  "optimisation": {
+    "baseline": 7.08955223880597,
+    "proposed": 50.641324626865675,
+    "verified": 50.641324626865675,
+    "cost": 58200,
+    "generated": 17392,
+    "evaluated": 4027,
+    "rejected": {
+      "invalid-geometry": 0,
+      "outside-boundary": 8366,
+      "overlaps-building": 0,
+      "overlaps-structure": 2350,
+      "over-budget": 2649
+    },
+    "ms": 1192.5391,
+    "added": [
+      {
+        "id": "proposed-1",
+        "type": "canopy",
+        "cx": -13.5,
+        "cz": 5.5,
+        "width": 16,
+        "length": 10,
+        "height": 3.5,
+        "rotationDeg": 90,
+        "label": "Proposed canopy 1"
+      }
+    ]
+  }
+}

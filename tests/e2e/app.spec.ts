@@ -1,0 +1,238 @@
+import { test, expect, type Page } from '@playwright/test';
+
+const errors: string[] = [];
+function watch(page: Page) {
+  page.on('pageerror', (e) => errors.push(`pageerror: ${e.message}`));
+  page.on('console', (m) => {
+    if (m.type() === 'error') errors.push(`console: ${m.text()}`);
+  });
+}
+async function fresh(page: Page) {
+  await page.addInitScript(() => {
+    if (!sessionStorage.getItem('thil-test-init')) {
+      localStorage.clear();
+      sessionStorage.setItem('thil-test-init', '1');
+    }
+  });
+}
+const usi = async (page: Page) => parseFloat((await page.getByTestId('usi').innerText()).trim());
+
+test.beforeEach(async ({ page }) => {
+  errors.length = 0;
+  watch(page);
+  await fresh(page);
+});
+test.afterEach(() => {
+  const real = errors.filter((e) => !/GPU stall|WebGL|swiftshader|GL Driver/i.test(e));
+  expect(real, real.join('\n')).toEqual([]);
+});
+
+test.describe('navigation & routes', () => {
+  for (const [path, text] of [
+    ['/', 'The Architecture'],
+    ['/studio', 'Design Studio'],
+    ['/results', 'comparison'],
+    ['/report', 'assessment'],
+    ['/method', 'How THIL calculates'],
+  ] as const) {
+    test(`direct route ${path} renders`, async ({ page }) => {
+      await page.goto(path);
+      await expect(page.locator('body')).toContainText(new RegExp(text, 'i'));
+      await expect(page.locator(path === '/report' ? '[data-testid=report]' : '.notice')).toContainText(/hypothetical/i);
+    });
+  }
+  test('unknown route shows 404 with way home', async ({ page }) => {
+    await page.goto('/does-not-exist');
+    await expect(page.locator('body')).toContainText(/not found|404/i);
+  });
+  test('primary nav links work', async ({ page }) => {
+    await page.goto('/');
+    await page.getByRole('link', { name: 'Method' }).first().click();
+    await expect(page).toHaveURL(/\/method$/);
+    await page.getByRole('link', { name: 'Studio' }).first().click();
+    await expect(page).toHaveURL(/\/studio$/);
+    await page.getByRole('link', { name: 'Compare' }).first().click();
+    await expect(page).toHaveURL(/\/results$/);
+  });
+});
+
+test.describe('landing', () => {
+  test('hero CTAs and live engine outcome', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toContainText('The Architecture');
+    await expect(page.locator('.hero')).toContainText('Every shadow has a purpose.');
+    await expect(page.locator('.hero canvas, .scene canvas').first()).toBeVisible();
+    await expect(page.locator('.insight')).toContainText(/Useful Shade Index is only \d/);
+    await expect(page.locator('.region img')).toBeVisible();
+    await expect(page.locator('.region')).toContainText(/CC BY-SA 4\.0/);
+    await page.locator('.hero').getByRole('link', { name: /Enter the Studio/ }).click();
+    await expect(page).toHaveURL(/\/studio$/);
+  });
+  test('scroll narrative reaches outcome stage with live optimisation', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('.story')).toBeAttached();
+    await page.evaluate(() => {
+      const el = document.querySelector('.story') as HTMLElement;
+      window.scrollTo(0, (el.offsetHeight - innerHeight) * 0.8);
+    });
+    await expect(page.locator('.caption')).toContainText(/Compare before you build/);
+    await expect(page.locator('.caption')).toContainText(/USI after/, { timeout: 40_000 });
+  });
+});
+
+test.describe('studio', () => {
+  test('3D canvas, modes, views and analysis', async ({ page }) => {
+    await page.goto('/studio');
+    await expect(page.locator('.stage canvas')).toBeVisible();
+    await expect.poll(() => usi(page)).toBeGreaterThan(0);
+    const base = await usi(page);
+    expect(base).toBeGreaterThan(5);
+    expect(base).toBeLessThan(10);
+    for (const m of ['solar', 'analysis', 'activity', 'architectural']) {
+      await page.getByTestId(`mode-${m}`).click();
+      await expect(page.getByTestId(`mode-${m}`)).toHaveAttribute('aria-pressed', 'true');
+    }
+    for (const v of ['top', 'east', 'perspective']) {
+      await page.getByTestId(`view-${v}`).click();
+      await expect(page.getByTestId(`view-${v}`)).toHaveAttribute('aria-pressed', 'true');
+    }
+  });
+
+  test('add, edit and remove a structure updates USI', async ({ page }) => {
+    await page.goto('/studio');
+    await expect.poll(() => usi(page)).toBeGreaterThan(0);
+    const before = await usi(page);
+    await page.getByRole('button', { name: /\+ .*canopy/i }).click();
+    await expect(page.locator('.sitem.on')).toBeVisible();
+    // a new canopy is placed at (0, 3), over the morning assembly area
+    await expect(page.locator('.rail.right')).toContainText(/Inspector · /);
+    await expect.poll(() => usi(page)).not.toBe(before);
+    await page.getByRole('button', { name: 'Remove structure' }).click();
+    await expect.poll(() => usi(page)).toBe(before);
+  });
+
+  test('optimise within budget, apply, and save comparison', async ({ page }) => {
+    await page.goto('/studio');
+    await expect.poll(() => usi(page)).toBeGreaterThan(0);
+    const base = await usi(page);
+    await page.getByTestId('tab-optimise').click();
+    await page.getByTestId('run-opt').click();
+    const res = page.getByTestId('opt-result');
+    await expect(res).toBeVisible({ timeout: 60_000 });
+    await expect(res).toContainText(/Candidates generated/);
+    await expect(res).toContainText(/Rejected/);
+    await page.getByTestId('apply-opt').click();
+    await expect.poll(() => usi(page), { timeout: 20_000 }).toBeGreaterThan(base + 10);
+    await page.getByRole('button', { name: 'Save for comparison' }).click();
+    await page.goto('/results');
+    await expect(page.getByTestId('metric-strip')).toBeVisible({ timeout: 60_000 });
+    await expect(page.locator('body')).toContainText(/Baseline/);
+  });
+
+  test('exports: JSON, CSV and PNG download', async ({ page }) => {
+    test.setTimeout(180_000); // PNG capture is slow under software WebGL in CI
+    await page.goto('/studio');
+    await expect.poll(() => usi(page)).toBeGreaterThan(0);
+    for (const [name, ext] of [
+      ['Download scenario JSON', '.json'],
+      ['Download results CSV', '.csv'],
+      ['Export scene PNG', '.png'],
+    ] as const) {
+      // headless Chromium occasionally cancels back-to-back blob downloads; allow up to 3 attempts
+      let ok = false;
+      for (let attempt = 0; attempt < 3 && !ok; attempt++) {
+        const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name }).click()]);
+        expect(dl.suggestedFilename()).toContain(ext);
+        ok = !(await dl.failure());
+        if (!ok) await page.waitForTimeout(1500);
+      }
+      expect(ok, `${name} download failed`).toBe(true);
+    }
+  });
+
+  test('import rejects invalid JSON with a message', async ({ page }) => {
+    await page.goto('/studio');
+    await page.locator('input[type=file]').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{"nope":1}') });
+    await expect(page.locator('body')).toContainText(/not a THIL scenario|import|invalid/i);
+  });
+
+  test('WebGL fallback shows plan view and keeps analysis', async ({ page }) => {
+    await page.goto('/studio?nowebgl');
+    await expect(page.locator('.fallback')).toBeVisible();
+    await expect.poll(() => usi(page)).toBeGreaterThan(0);
+  });
+});
+
+test.describe('report & method', () => {
+  test('report contains required sections', async ({ page }) => {
+    await page.goto('/report');
+    const r = page.getByTestId('report');
+    await expect(r).toBeVisible();
+    for (const t of [/location/i, /analysis period/i, /Useful Shade Index/i, /coverage/i, /cost/i, /resolution|grid/i, /limitations/i, /references|sources/i, /priorit/i]) {
+      await expect(r).toContainText(t);
+    }
+    await expect(page.getByTestId('print')).toBeVisible();
+  });
+  test('methodology live validation all pass', async ({ page }) => {
+    await page.goto('/method');
+    const rows = page.getByTestId('validation').locator('tbody tr');
+    await expect(rows).toHaveCount(8);
+    await expect(page.getByTestId('validation').locator('td.bad')).toHaveCount(0);
+  });
+});
+
+test.describe('guided demo', () => {
+  test('starts, advances, pauses, replays and exits', async ({ page }) => {
+    await page.goto('/');
+    await page.locator('.hero').getByRole('button', { name: /Guided Demo/i }).click();
+    const demo = page.getByTestId('demo');
+    await expect(demo).toBeVisible();
+    await expect(page).toHaveURL(/\/studio$/);
+    await page.getByTestId('demo-pause').click();
+    await expect(page.getByTestId('demo-pause')).toHaveText('Resume');
+    await page.getByTestId('demo-pause').click();
+    for (let k = 0; k < 4; k++) await page.getByTestId('demo-next').click();
+    await expect(demo).toContainText('Search within a budget');
+    await expect(page.getByTestId('opt-result')).toBeVisible({ timeout: 60_000 });
+    await expect(page.getByTestId('demo-next')).toBeEnabled({ timeout: 60_000 });
+    await page.getByTestId('demo-next').click();
+    await page.getByTestId('demo-next').click();
+    await expect(page).toHaveURL(/\/results$/);
+    await page.getByTestId('demo-next').click();
+    await expect(page).toHaveURL(/\/report$/);
+    await page.getByTestId('demo-next').click();
+    await expect(page.getByTestId('demo-replay')).toBeVisible();
+    await page.getByTestId('demo-replay').click();
+    await expect(demo).toContainText('A representative courtyard');
+    await page.keyboard.press('Escape');
+    await expect(demo).toHaveCount(0);
+  });
+});
+
+test.describe('accessibility & motion', () => {
+  test('reduced motion: landing renders without scroll-jacking', async ({ browser }) => {
+    const ctx = await browser.newContext({ reducedMotion: 'reduce', viewport: { width: 1280, height: 800 } });
+    const page = await ctx.newPage();
+    await page.goto('/');
+    await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+    const behaviour = await page.evaluate(() => getComputedStyle(document.documentElement).scrollBehavior);
+    expect(behaviour).not.toBe('smooth');
+    await ctx.close();
+  });
+  for (const vp of [
+    { name: 'mobile', width: 390, height: 844 },
+    { name: 'laptop', width: 1280, height: 800 },
+  ]) {
+    test(`no horizontal overflow on ${vp.name}`, async ({ browser }) => {
+      const ctx = await browser.newContext({ viewport: { width: vp.width, height: vp.height } });
+      const page = await ctx.newPage();
+      for (const path of ['/', '/studio', '/results', '/report', '/method']) {
+        await page.goto(path);
+        await page.waitForTimeout(600);
+        const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+        expect(over, `${path} overflows by ${over}px`).toBeLessThanOrEqual(1);
+      }
+      await ctx.close();
+    });
+  }
+});

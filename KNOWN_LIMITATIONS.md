@@ -1,0 +1,49 @@
+# Known limitations
+
+THIL is a design-decision prototype. Its outputs support comparison between design options; they are not engineering, health or compliance assessments.
+
+## Scope — what THIL does not calculate
+
+- Air, surface or mean radiant temperature
+- Thermal comfort or heat stress (UTCI, PET, WBGT, MRT)
+- Health outcomes or heat-illness risk
+- Structural, wind, fire or seismic safety
+- Building-code, authority or accessibility compliance
+- Changes in usage, participation or behaviour
+
+## Model assumptions
+
+- **Hypothetical site.** The courtyard geometry, buildings, zones, schedules and priorities are representative and illustrative. They are not a survey of ADNOC Schools, Madinat Zayed or any institution.
+- **Direct-beam geometric shadow only.** Diffuse sky radiation, reflected radiation, inter-reflection and shade “quality” are not modelled.
+- **Opaque roofs.** Shade-sail fabrics with partial transmittance are treated as opaque. Perforated screens are treated as solid.
+- **Clear sky.** Cloud, dust and haze are ignored.
+- **Flat ground.** No terrain, no trees, no movable furniture, no people.
+- **Analysis simplifications.** Posts and pergola beams are drawn but are not occluders. Shrubs and façade fins are decorative and do not cast shadows in either the render or the analysis.
+- **Cell-centre sampling.** Each cell is fully shaded or fully sunlit at a sample; accuracy depends on cell size (see the convergence test in SCIENTIFIC_METHODOLOGY.md).
+- **Fixed UTC offset.** No daylight-saving rules (correct for the UAE).
+- **Approximate coordinates.** Madinat Zayed uses its published town-centre coordinates.
+
+## Optimiser
+
+- Greedy, grid-based and bounded: it finds the best design **within the searched space**, not a proven global optimum.
+- Only rectangular canopies, pergolas and straight screens; no sails with tilt, no curved forms.
+- Objective is USI only; cost is a constraint and tie-breaker, not a weighted objective.
+- Rotations limited to 0°, 45°, 90°, 135° (±15° during refinement).
+
+## Cost
+
+- Rates are illustrative placeholders, not supplier quotations. Foundations, utilities, permits, maintenance and design fees are only represented by the fixed per-structure amount.
+
+## Software
+
+- 3D needs WebGL; without it the studio falls back to a 2D plan with the full engine (tested with `?nowebgl`).
+- Scenarios are stored in the browser’s localStorage only; there is no account system or cloud save.
+- PNG export captures the current 3D view only.
+- Very fine grids (0.25 m) with long periods can take several seconds on low-end devices.
+- Browser support is tested in Chromium (Playwright). Firefox and Safari were not tested in this workspace.
+- The landing page’s 3D scroll narrative is heavy on low-power mobile GPUs; with `prefers-reduced-motion` the camera moves without time animation.
+
+## Evidence
+
+- No surveys, interviews, user studies or field measurements were conducted. No results in this repository come from real-world observation.
+- THIL has not been shortlisted, approved or adopted by any organisation.

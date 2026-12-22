@@ -1,0 +1,298 @@
+{
+  "schema": "thil.scenario/v1",
+  "exportedAt": "2026-12-22T18:17:35.094Z",
+  "disclaimer": "Representative hypothetical environment. Computational estimates only; not a construction quotation or thermal-comfort assessment.",
+  "scenario": {
+    "id": "baseline",
+    "name": "Proposal — optimised intervention",
+    "location": {
+      "label": "Madinat Zayed, Al Dhafra (approx.)",
+      "latitude": 23.6522,
+      "longitude": 53.6536,
+      "utcOffsetHours": 4
+    },
+    "site": {
+      "name": "Representative school courtyard (hypothetical)",
+      "minX": -20,
+      "maxX": 20,
+      "minZ": -15,
+      "maxZ": 15,
+      "buildings": [
+        {
+          "id": "b-north",
+          "label": "North classroom wing (2 storeys)",
+          "minX": -26,
+          "maxX": 26,
+          "minZ": -23,
+          "maxZ": -15,
+          "height": 8
+        },
+        {
+          "id": "b-west",
+          "label": "West wing (2 storeys)",
+          "minX": -26,
+          "maxX": -20,
+          "minZ": -15,
+          "maxZ": 15,
+          "height": 8
+        },
+        {
+          "id": "b-east",
+          "label": "East admin block (1 storey)",
+          "minX": 20,
+          "maxX": 25,
+          "minZ": -15,
+          "maxZ": 9,
+          "height": 4.5
+        },
+        {
+          "id": "b-gate",
+          "label": "East gate pier",
+          "minX": 20,
+          "maxX": 21,
+          "minZ": 12,
+          "maxZ": 15,
+          "height": 3
+        },
+        {
+          "id": "b-south",
+          "label": "South boundary wall",
+          "minX": -26,
+          "maxX": 25,
+          "minZ": 15,
+          "maxZ": 15.4,
+          "height": 2.5
+        }
+      ]
+    },
+    "zones": [
+      {
+        "id": "assembly",
+        "name": "Morning assembly",
+        "kind": "assembly",
+        "minX": -8,
+        "maxX": 8,
+        "minZ": -2,
+        "maxZ": 8,
+        "priority": 5,
+        "color": "#C28B43",
+        "schedule": [
+          {
+            "start": 435,
+            "end": 465,
+            "label": "Assembly"
+          }
+        ]
+      },
+      {
+        "id": "seating",
+        "name": "Outdoor seating",
+        "kind": "seating",
+        "minX": 10,
+        "maxX": 18,
+        "minZ": -12,
+        "maxZ": -4,
+        "priority": 4,
+        "color": "#526D63",
+        "schedule": [
+          {
+            "start": 580,
+            "end": 600,
+            "label": "Break 1"
+          },
+          {
+            "start": 700,
+            "end": 730,
+            "label": "Lunch break"
+          }
+        ]
+      },
+      {
+        "id": "play",
+        "name": "Play & PE court",
+        "kind": "play",
+        "minX": -18,
+        "maxX": -10,
+        "minZ": -2,
+        "maxZ": 13,
+        "priority": 3,
+        "color": "#60798B",
+        "schedule": [
+          {
+            "start": 580,
+            "end": 600,
+            "label": "Break 1"
+          },
+          {
+            "start": 700,
+            "end": 730,
+            "label": "Lunch break"
+          },
+          {
+            "start": 780,
+            "end": 840,
+            "label": "Outdoor PE"
+          }
+        ]
+      },
+      {
+        "id": "circulation",
+        "name": "Walkway",
+        "kind": "circulation",
+        "minX": -18,
+        "maxX": 18,
+        "minZ": -15,
+        "maxZ": -13,
+        "priority": 2,
+        "color": "#777268",
+        "schedule": [
+          {
+            "start": 420,
+            "end": 435,
+            "label": "Arrival"
+          },
+          {
+            "start": 575,
+            "end": 585,
+            "label": "Transition"
+          },
+          {
+            "start": 695,
+            "end": 705,
+            "label": "Transition"
+          },
+          {
+            "start": 855,
+            "end": 885,
+            "label": "Dismissal"
+          }
+        ]
+      },
+      {
+        "id": "landscape",
+        "name": "Decorative planting",
+        "kind": "landscape",
+        "minX": 10,
+        "maxX": 18,
+        "minZ": 2,
+        "maxZ": 12,
+        "priority": 0,
+        "color": "#8C9A6B",
+        "schedule": []
+      }
+    ],
+    "structures": [
+      {
+        "id": "existing-1",
+        "type": "canopy",
+        "cx": 14,
+        "cz": 7,
+        "width": 6,
+        "length": 6,
+        "height": 3.5,
+        "rotationDeg": 0,
+        "existing": true,
+        "label": "Existing canopy"
+      },
+      {
+        "id": "proposed-mxz10g8h-0",
+        "type": "canopy",
+        "cx": -13.5,
+        "cz": 5.5,
+        "width": 16,
+        "length": 10,
+        "height": 3.5,
+        "rotationDeg": 90,
+        "label": "Recommended canopy 1"
+      }
+    ],
+    "analysis": {
+      "date": "2027-05-15",
+      "startMin": 420,
+      "endMin": 885,
+      "stepMin": 5,
+      "cell": 1
+    },
+    "cost": {
+      "currency": "AED",
+      "ratePerM2": {
+        "canopy": 250,
+        "pergola": 550,
+        "screen": 400
+      },
+      "fixedPerStructure": 5000,
+      "perPost": 1500,
+      "heightFactorPerM": 0.06
+    },
+    "budget": 60000,
+    "createdAt": "1970-01-01T00:00:00.000Z"
+  },
+  "results": {
+    "overall": {
+      "coverage": 0.24839605734767,
+      "usi": 50.641324626865675,
+      "shadedAreaAvg": 298.075268817204,
+      "exposureM2h": 6989.916666666671
+    },
+    "zones": [
+      {
+        "id": "assembly",
+        "name": "Morning assembly",
+        "area": 160,
+        "priority": 5,
+        "shadeFraction": 0.02997311827956989,
+        "shadedAreaAvg": 4.795698924731183,
+        "directSunHours": 7.517708333333333,
+        "usi": 7.395833333333333,
+        "weightedMinutes": 30
+      },
+      {
+        "id": "seating",
+        "name": "Outdoor seating",
+        "area": 64,
+        "priority": 4,
+        "shadeFraction": 0.22446236559139784,
+        "shadedAreaAvg": 14.365591397849462,
+        "directSunHours": 6.010416666666667,
+        "usi": 5,
+        "weightedMinutes": 50
+      },
+      {
+        "id": "play",
+        "name": "Play & PE court",
+        "area": 120,
+        "priority": 3,
+        "shadeFraction": 0.8077060931899642,
+        "shadedAreaAvg": 96.92473118279571,
+        "directSunHours": 1.4902777777777771,
+        "usi": 97.1590909090909,
+        "weightedMinutes": 110
+      },
+      {
+        "id": "circulation",
+        "name": "Walkway",
+        "area": 72,
+        "priority": 2,
+        "shadeFraction": 0.24522102747909172,
+        "shadedAreaAvg": 17.655913978494603,
+        "directSunHours": 5.849537037037039,
+        "usi": 27.136752136752136,
+        "weightedMinutes": 65
+      },
+      {
+        "id": "landscape",
+        "name": "Decorative planting",
+        "area": 80,
+        "priority": 0,
+        "shadeFraction": 0.5088709677419355,
+        "shadedAreaAvg": 40.70967741935484,
+        "directSunHours": 3.80625,
+        "usi": null,
+        "weightedMinutes": 0
+      }
+    ],
+    "daylightMinutes": 465,
+    "cell": 1,
+    "warnings": []
+  }
+}
