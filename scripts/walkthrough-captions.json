@@ -1,0 +1,70 @@
+{
+ "c1a": {
+  "k": "01 · Concept",
+  "t": "THIL | ظل is a free browser studio that designs shade around <b>when and where people use a space</b>."
+ },
+ "c1b": {
+  "k": "01 · Concept",
+  "t": "More shade does not necessarily mean <b>better shade</b>."
+ },
+ "c2a": {
+  "k": "02 · 3D environment",
+  "t": "A <b>representative</b> school courtyard in Madinat Zayed: hypothetical, not a survey of a real school."
+ },
+ "c2b": {
+  "k": "02 · 3D environment",
+  "t": "Orbit freely, or jump between <b>camera views</b>, from plan to eye level."
+ },
+ "c3a": {
+  "k": "03 · Solar position",
+  "t": "The sun follows the <b>NOAA solar position</b> algorithm for any date and time."
+ },
+ "c3b": {
+  "k": "03 · Solar position",
+  "t": "Shadows are <b>ray-cast on a 1 m grid every 5 minutes</b>, 07:00 to 14:45."
+ },
+ "c4a": {
+  "k": "04 · Direct manipulation",
+  "t": "Place a canopy, pergola or screen, then <b>drag, resize and rotate</b> it in 3D."
+ },
+ "c4b": {
+  "k": "04 · Direct manipulation",
+  "t": "Cost and the <b>Useful Shade Index</b> update live with every change."
+ },
+ "c5a": {
+  "k": "05 · Activity-weighted analysis",
+  "t": "Every zone has a timetable: <b>assembly at 07:30, PE at 13:30</b>, breaks and walkways."
+ },
+ "c5b": {
+  "k": "05 · Activity-weighted analysis",
+  "t": "The Useful Shade Index counts shade <b>only where and when people are</b>. Today: <b>USI 7.1</b>."
+ },
+ "c6a": {
+  "k": "06 · Budget optimisation",
+  "t": "A deterministic search checks <b>tens of thousands of placements</b> within an AED 60,000 budget. Measured search time: <b>0.9 s</b>."
+ },
+ "c6b": {
+  "k": "06 · Budget optimisation",
+  "t": "Best found: one <b>16 × 10 m canopy, AED 58,200</b>. USI 7.1 → <b>50.6</b>, re-verified from scratch."
+ },
+ "c7a": {
+  "k": "07 · Baseline vs optimised",
+  "t": "Same camera, same sun, 13:30 PE lesson: <b>today vs the proposal</b>."
+ },
+ "c7b": {
+  "k": "07 · Baseline vs optimised",
+  "t": "Ground in shade 13.7% → <b>24.8%</b>, average shaded area 165 → <b>298 m²</b>. Play &amp; PE court: 2.8 → <b>97.2</b>."
+ },
+ "c7c": {
+  "k": "07 · Baseline vs optimised",
+  "t": "Assembly stays at 7.4: the 07:30 sun is only 23° high, so <b>walls, not roofs</b>."
+ },
+ "c8a": {
+  "k": "08 · Assessment and export",
+  "t": "A preliminary assessment with method, limits and <b>JSON, CSV and PDF</b> exports for the people who decide."
+ },
+ "c8b": {
+  "k": "08 · Assessment and export",
+  "t": "Simulated geometry for a hypothetical courtyard: <b>not</b> a measured temperature or comfort result."
+ }
+}
