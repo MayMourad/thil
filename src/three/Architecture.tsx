@@ -413,11 +413,27 @@ export function Figures({ zones, time }: { zones: ActivityZone[]; time: number }
   const M = mats();
   const ref = useRef<THREE.InstancedMesh>(null);
   const geo = useMemo(() => {
-    const body = new THREE.CapsuleGeometry(0.16, 0.95, 3, 8);
-    body.translate(0, 0.16 + 0.475, 0);
-    const head = new THREE.SphereGeometry(0.12, 10, 8);
-    head.translate(0, 1.56, 0);
-    return mergeGeometries([body, head])!;
+    // simple architectural scale figure: two legs, tapered torso with shoulders, head (≈1.55 m)
+    const legL = new THREE.CapsuleGeometry(0.055, 0.62, 2, 6);
+    legL.translate(-0.075, 0.36, 0);
+    const legR = legL.clone();
+    legR.translate(0.15, 0, 0);
+    const torso = new THREE.CylinderGeometry(0.19, 0.12, 0.56, 8);
+    torso.scale(1, 1, 0.62);
+    torso.translate(0, 1.0, 0);
+    const neck = new THREE.CylinderGeometry(0.045, 0.05, 0.08, 6);
+    neck.translate(0, 1.32, 0);
+    const head = new THREE.SphereGeometry(0.11, 12, 9);
+    head.translate(0, 1.45, 0);
+    const armL = new THREE.CapsuleGeometry(0.04, 0.5, 2, 6);
+    armL.rotateZ(0.08);
+    armL.translate(-0.215, 0.98, 0);
+    const armR = armL.clone();
+    armR.rotateZ(-0.16);
+    armR.translate(0.43, 0, 0);
+    const parts = [legL, legR, torso, neck, head, armL, armR].map((g) => (g.index ? g.toNonIndexed() : g));
+    parts.forEach((g) => { for (const k of Object.keys(g.attributes)) if (!['position', 'normal'].includes(k)) g.deleteAttribute(k); });
+    return mergeGeometries(parts)!;
   }, []);
   const spots = useMemo(() => {
     const out: { zone: string; x: number; z: number; ry: number }[] = [];

@@ -58,6 +58,11 @@ The render and the engine use the same sun vector. To keep the picture honest:
 - **Palms.** Date palms stand outside the courtyard and do cast rendered shadows. `tests/decor.test.ts` sweeps the sun over altitudes 2–88° (3° steps) and all azimuths (4° steps) for ground points every 2 m. It asserts that any ray through a palm crown's bounding ellipsoid is also blocked by a building, so a palm never darkens a cell that the engine counts as sunlit. The result is 0 violations.
 - **Scale figures** are shown only in zones in use at the current time. Their small rendered shadows are not counted.
 
+### Display aids that are not analysis
+
+- The shade map interpolates smoothly between cell centres and draws 25/50/75 % contours for readability. The cell values themselves are unchanged.
+- A soft contact-occlusion skirt darkens the ground by at most 30 % within about 1.5 m of walls. It is a rendering cue for blocked sky light, not direct-beam shade, and is not analysed.
+
 ### Direct manipulation
 
 Every edit goes through `placementIssue()`, the same feasibility test the optimiser uses: dragging, edge resizing, the rotation ring, the height arrow, keyboard nudges, duplication and gallery placement. A refused edit leaves the scene unchanged and shows the reason. Snapping is 0.25 m for position and size (0.05 m with Shift), 5° for rotation (1° with Shift) and 0.1 m for height. Values are clamped to the structure limits above.
@@ -105,9 +110,17 @@ Greedy, deterministic, bounded search:
 4. **Refine** the eight best design families with ±1 m, ±0.5 m and ±15° moves.
 5. **Select** by highest USI, then lowest cost, then generation index. The *do-nothing* baseline is always a candidate: if nothing improves USI by ≥ `minGain` (0.1 pts), THIL recommends no change.
 6. **Repeat** until the structure limit (default 2), budget, or gain threshold stops it.
-7. **Verify** the final scene with `analyse()` from scratch; the UI shows both values.
+7. **Check pairs.** Greedy rounds can miss complementary designs when the first pick uses most of the budget. In round 1 a shortlist is kept: per type, up to 60 strong candidates with at most 4 positions per design family. For each one, the exact set of (cell, time) pairs it shades is stored. Every feasible, non-overlapping, within-budget pair is then scored exactly as the union of those sets, and the better of the best pair and the greedy result is kept.
+8. **Verify** the final scene with `analyse()` from scratch; the UI shows both values.
 
 The result is the best design found within the searched space — **not** a proven global optimum.
+
+**Findings from the pair search (unit-tested):**
+
+- At the default AED 60,000 with canopies and pergolas, 5 pairs fit the budget and none beats the single 16 × 10 m canopy.
+- With screens also allowed, 3,855 pairs fit the budget and none beats the single 16 × 10 m canopy either. The headline result (USI 50.6, AED 58,200) is unchanged.
+- At AED 80,000 with screens, the pair search finds a 14 × 10 m canopy plus a 10 m east-facing screen: USI 60.65 for AED 78,734. Greedy reached 60.09 at the same budget. Morning assembly rises from 7.4 to 53.5.
+- A screens-only search lifts morning assembly from 7.4 to 91.3 (overall USI 30.6, AED 51,368). At 07:15–07:45 the sun is 19–26° above the horizon (22.6° at 07:30), so a roof at 3.5 m casts its shadow 7–10 m away. Vertical screening on the east is what shades the assembly.
 
 **Candidate gallery.** In the first round, the best-scoring candidate of each design family (type, size, height and orientation mod 180°) is kept. The top six are shown with their USI, gain and cost exactly as scored. A unit test re-analyses each one from scratch and reproduces its USI and cost.
 

@@ -6,6 +6,7 @@ import { fmtAED, interventionCost, structureCost } from '../engine/cost';
 import { fmtMinutes, solarNoonMinutes, solarPosition } from '../engine/solar';
 import { download, resultsToCSV, scenarioToJSON } from '../engine/serialize';
 import type { AnalysisResult } from '../engine/analysis';
+import { TEAM, SCHOOL } from '../content/team';
 import type { Scenario } from '../engine/types';
 
 export default function ReportPage() {
@@ -119,7 +120,7 @@ export default function ReportPage() {
           <section>
             <h2>7 · Optimisation record</h2>
             <p>
-              Deterministic bounded greedy grid search over {opt.config.types.join(', ')}; placement boundary x {opt.config.bounds.minX}…{opt.config.bounds.maxX} m, z {opt.config.bounds.minZ}…{opt.config.bounds.maxZ} m; ≤ {opt.config.maxStructures} new structures; budget {fmtAED(opt.config.budget)}; objective zones: {opt.config.zoneIds.join(', ')}.
+              Deterministic bounded greedy grid search over {opt.config.types.join(', ')}{opt.pairSearch ? `, followed by an exact check of ${opt.pairSearch.pairsEvaluated.toLocaleString()} two-structure pairs (${opt.pairSearch.improvedOnGreedy ? 'a better pair was found and used' : 'greedy result confirmed'})` : ''}; placement boundary x {opt.config.bounds.minX}…{opt.config.bounds.maxX} m, z {opt.config.bounds.minZ}…{opt.config.bounds.maxZ} m; ≤ {opt.config.maxStructures} new structures; budget {fmtAED(opt.config.budget)}; objective zones: {opt.config.zoneIds.join(', ')}.
             </p>
             <p className="num">
               {opt.generated.toLocaleString()} candidates generated · {opt.evaluated.toLocaleString()} feasible and evaluated · rejected: {Object.entries(opt.rejected).filter(([, n]) => n).map(([k, n]) => `${k.replace(/-/g, ' ')} ${n.toLocaleString()}`).join(', ')}. USI {opt.baselineUsi?.toFixed(2)} → {opt.proposedUsi?.toFixed(2)} (re-verified {opt.verifiedUsi?.toFixed(2)}). Not a guaranteed global optimum.
@@ -139,7 +140,7 @@ export default function ReportPage() {
             References: NOAA GML Solar Calculation Details (gml.noaa.gov/grad/solcalc/calcdetails.html); Reda &amp; Andreas, Solar Position Algorithm, NREL (midcdmz.nlr.gov/spa); SunCalc (github.com/mourner/suncalc); Ladybug Tools direct sun hours &amp; shade benefit documentation (docs.ladybug.tools); Abu Dhabi DMT Urban Spaces (pages.dmt.gov.ae/en/urban-space).
           </p>
         </section>
-        <footer className="r-foot num">THIL | ظل · Every shadow has a purpose · Tatweer Hackathon 2026 — Al Dhafra Students Track · prototype output</footer>
+        <footer className="r-foot num">THIL | ظل · Every shadow has a purpose · Tatweer Hackathon 2026 — Al Dhafra Students Track · {TEAM.map((m) => m.name).join(', ')} · {SCHOOL} · prototype output</footer>
       </article>
     </div>
   );

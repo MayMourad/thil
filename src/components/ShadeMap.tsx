@@ -1,5 +1,6 @@
 import { useEffect, useRef } from 'react';
 import { footprint } from '../engine/geometry';
+import { paintShadeField } from './shadeRamp';
 import type { Scenario } from '../engine/types';
 
 export interface MapGrid { x0: number; z0: number; nx: number; nz: number; cell: number }
@@ -57,27 +58,25 @@ export default function ShadeMap({
     }
     // cells
     if (values) {
-      for (let j = 0; j < grid.nz; j++)
-        for (let i = 0; i < grid.nx; i++) {
-          const v = values[j * grid.nx + i];
-          const r = 214 + (56 - 214) * v, gg = 150 + (92 - 150) * v, b = 72 + (86 - 72) * v;
-          g.fillStyle = `rgb(${r | 0},${gg | 0},${b | 0})`;
-          g.fillRect(X(grid.x0 + i * grid.cell), Z(grid.z0 + j * grid.cell), grid.cell * s + 0.6, grid.cell * s + 0.6);
-        }
+      g.imageSmoothingEnabled = true;
+      g.drawImage(paintShadeField(values, grid, 8), X(grid.x0), Z(grid.z0), grid.nx * grid.cell * s, grid.nz * grid.cell * s);
     } else {
       g.fillStyle = '#ece5d7';
       g.fillRect(X(site.minX), Z(site.minZ), (site.maxX - site.minX) * s, (site.maxZ - site.minZ) * s);
     }
     if (showZones)
       for (const z of scenario.zones) {
-        g.strokeStyle = z.color;
-        g.lineWidth = 2;
+        g.strokeStyle = '#242b29';
+        g.lineWidth = 1.4;
         g.setLineDash(z.priority === 0 ? [4, 3] : []);
         g.strokeRect(X(z.minX), Z(z.minZ), (z.maxX - z.minX) * s, (z.maxZ - z.minZ) * s);
         g.setLineDash([]);
-        g.fillStyle = '#242b29';
         g.font = '600 10px Manrope Variable, sans-serif';
-        g.fillText(z.name, X(z.minX) + 4, Z(z.minZ) + 12);
+        const tw = g.measureText(z.name).width;
+        g.fillStyle = 'rgba(252,250,245,.9)';
+        g.fillRect(X(z.minX) + 1, Z(z.minZ) + 1, tw + 8, 15);
+        g.fillStyle = '#242b29';
+        g.fillText(z.name, X(z.minX) + 5, Z(z.minZ) + 12);
       }
     if (showStructures)
       for (const st of scenario.structures) {

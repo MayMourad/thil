@@ -64,6 +64,8 @@ export interface OptimizeResult {
   pareto: CandidateRecord[];
   /** best distinct round-1 candidates (one per type/size/height/orientation family), as evaluated */
   gallery: GalleryCandidate[];
+  /** exhaustive check of pairs from a shortlist of strong round-1 candidates (two-structure searches only) */
+  pairSearch: { shortlist: number; pairsEvaluated: number; improvedOnGreedy: boolean; greedyUsi: number | null } | null;
   durationMs: number;
 }
 
@@ -164,7 +166,7 @@ export function optimize(scIn: Scenario, cfg: OptimizeConfig, onProgress?: (p: n
   const baselineUsi = den > 0 ? (100 * num) / den : null;
   const base: OptimizeResult = {
     config: cfg, feasible: false, message: '', baselineUsi, proposedUsi: baselineUsi, verifiedUsi: baselineUsi,
-    added: [], totalCost: 0, generated: 0, evaluated: 0, rejected: emptyRejects(), rounds: [], scatter: [], pareto: [], gallery: [],
+    added: [], totalCost: 0, generated: 0, evaluated: 0, rejected: emptyRejects(), rounds: [], scatter: [], pareto: [], gallery: [], pairSearch: null,
     durationMs: 0,
   };
   if (den === 0) {
@@ -235,6 +237,7 @@ export function optimize(scIn: Scenario, cfg: OptimizeConfig, onProgress?: (p: n
   };
 
   const placed: Structure[] = [...sc.structures];
+  const shortlist: { st: Structure; cost: number; covered: Int32Array }[] = [];
   let remaining = cfg.budget;
   let currentNum = num;
   const maxS = Math.max(1, Math.min(3, Math.round(cfg.maxStructures)));
@@ -300,6 +303,22 @@ export function optimize(scIn: Scenario, cfg: OptimizeConfig, onProgress?: (p: n
 
     const best = scored[0] ?? null;
     const prevUsi = (100 * currentNum) / den;
+    if (round === 1 && maxS >= 2) {
+      // shortlist for the pair search: per type, the strongest candidates (max 4 positions per design family)
+      const perFam = new Map<string, number>();
+      const perType = new Map<string, number>();
+      for (const c of scored) {
+        if (c.usi - prevUsi < cfg.minGain) continue;
+        const fam = `${c.st.type}|${c.st.width}|${c.st.length}|${c.st.height}|${((c.st.rotationDeg % 180) + 180) % 180}`;
+        if ((perFam.get(fam) ?? 0) >= 4 || (perType.get(c.st.type) ?? 0) >= 60) continue;
+        perFam.set(fam, (perFam.get(fam) ?? 0) + 1);
+        perType.set(c.st.type, (perType.get(c.st.type) ?? 0) + 1);
+        const o = structureOccluder(c.st);
+        const covered: number[] = [];
+        for (let i = 0; i < P; i++) if (hits(o, PX[i], 0, PZ[i], SD[i * 3], SD[i * 3 + 1], SD[i * 3 + 2])) covered.push(i);
+        shortlist.push({ st: c.st, cost: c.cost, covered: Int32Array.from(covered) });
+      }
+    }
     if (round === 1) {
       const fam = new Set<string>();
       for (const c of scored) {
@@ -328,6 +347,43 @@ export function optimize(scIn: Scenario, cfg: OptimizeConfig, onProgress?: (p: n
     base.added.push(accepted);
     base.totalCost += best.cost;
     remaining -= best.cost;
+  }
+
+  // ---- pair search: greedy rounds can miss complementary designs (e.g. a roof for midday PE plus a
+  // vertical screen for low morning sun) when the first pick uses most of the budget. Every feasible,
+  // non-overlapping, within-budget pair from the shortlist is scored exactly (union of shaded pairs).
+  if (maxS >= 2 && shortlist.length > 1) {
+    const greedyNum = currentNum;
+    const stamp = new Int32Array(P);
+    let pairsEvaluated = 0;
+    let bestPair: { a: number; b: number; num: number; cost: number } | null = null;
+    for (let a = 0; a < shortlist.length; a++) {
+      const A = shortlist[a];
+      const gainA = A.covered.reduce((g, i) => g + PW[i], 0);
+      for (let b = a + 1; b < shortlist.length; b++) {
+        const B = shortlist[b];
+        const cost = A.cost + B.cost;
+        if (cost > cfg.budget) continue;
+        if (placementIssue(B.st, cfg.bounds, sc.site, [...sc.structures, A.st])) continue;
+        pairsEvaluated++;
+        const mark = a * shortlist.length + b + 1;
+        for (const i of A.covered) stamp[i] = mark;
+        let g = gainA;
+        for (const i of B.covered) if (stamp[i] !== mark) g += PW[i];
+        const n = num + g;
+        if (!bestPair || n > bestPair.num + 1e-9 || (Math.abs(n - bestPair.num) <= 1e-9 && cost < bestPair.cost)) bestPair = { a, b, num: n, cost };
+      }
+    }
+    const improved = !!bestPair && (100 * (bestPair.num - greedyNum)) / den >= cfg.minGain;
+    base.pairSearch = { shortlist: shortlist.length, pairsEvaluated, improvedOnGreedy: improved, greedyUsi: (100 * greedyNum) / den };
+    if (improved && bestPair) {
+      const picks = [shortlist[bestPair.a].st, shortlist[bestPair.b].st].map((st, i) => ({ ...st, id: `proposed-${i + 1}`, label: `Proposed ${st.type} ${i + 1}` }));
+      placed.splice(sc.structures.length);
+      placed.push(...picks);
+      base.added = picks;
+      base.totalCost = bestPair.cost;
+      currentNum = bestPair.num;
+    }
   }
 
   // ---- Pareto frontier (lowest cost for a given USI) of round-1 candidates

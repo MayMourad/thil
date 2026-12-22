@@ -46,7 +46,7 @@
 .ba-line span { position: absolute; top: 8px; left: 50%; transform: translateX(-50%); white-space: nowrap; background: var(--ink); color: var(--limestone); font-family: var(--mono); font-size: 10px; padding: 2px 6px; }
 .ba-stack input[type='range'] { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: ew-resize; margin: 0; }
 .ba-scale { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--slate); }
-.ba-scale i { flex: 0 0 120px; height: 8px; background: linear-gradient(90deg, rgb(214, 150, 72), rgb(56, 92, 86)); }
+.ba-scale i { flex: 0 0 120px; height: 8px; background: linear-gradient(90deg, rgb(228, 172, 104) 0%, rgb(234, 212, 174) 20%, rgb(176, 190, 172) 45%, rgb(104, 138, 124) 70%, rgb(38, 66, 60) 100%); }
 
 .savedt { width: 100%; border-collapse: collapse; font-size: 13px; }
 .savedt th { text-align: left; font-weight: 500; color: var(--slate); font-size: 12px; padding: 6px 4px; border-bottom: 1px solid var(--rule-strong); }
@@ -305,3 +305,8 @@
 .cmp3d-ctl { display: flex; flex-wrap: wrap; gap: 12px 24px; align-items: center; justify-content: space-between; }
 .cmp3d-ctl .field.inline { display: grid; gap: 4px; min-width: min(420px, 100%); flex: 1; }
 @media (max-width: 760px) { .cmp3d-head { grid-template-columns: 1fr; } .cmp3d-stage { height: 52vh; } }
+.invite .team { margin-top: 44px; display: grid; gap: 10px; justify-items: center; }
+.invite .team ul { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 8px 28px; }
+.invite .team li { display: grid; gap: 2px; text-align: center; font-size: 15px; }
+.invite .team li b { font-weight: 500; color: var(--ink); }
+.invite .team li .num { font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: var(--slate); }

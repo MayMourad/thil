@@ -20,6 +20,7 @@ THIL is a design-decision prototype. Its outputs support comparison between desi
 - **Flat ground.** The study area is flat. Terrain, trees, movable furniture and people are not analysed.
 - **Rendered model vs analysed model.** Building silhouettes in the render match their analytical boxes exactly: arcades and recesses are carved inside the envelope. Merlons, roof plant, façade fins, shrubs, benches and lattice do not cast shadows. Date palms do cast rendered shadows, but they stand outside the site, and a unit test (`tests/decor.test.ts`) proves that every sun ray through a palm crown is already blocked by a building for every analysed ground point. Scale figures cast small rendered shadows that are **not** counted.
 - **Structure detail.** Only the roof plate (or screen panel) is analysed. Posts, base plates, beams, rafters and fascias are drawn but are not occluders. The “Explode” assembly view is illustrative, not a structural design.
+- **Display aids.** The smooth shade map and the contact-occlusion skirt along wall bases are visual aids only. The analysed values are the per-cell numbers.
 - **Pergola roofs** are solid timber decks. Open-slat pergolas are not modelled.
 - **Cell-centre sampling.** Each cell is fully shaded or fully sunlit at a sample; accuracy depends on cell size (see the convergence test in SCIENTIFIC_METHODOLOGY.md).
 - **Fixed UTC offset.** No daylight-saving rules (correct for the UAE).
@@ -31,6 +32,7 @@ THIL is a design-decision prototype. Its outputs support comparison between desi
 - Only rectangular canopies, pergolas and straight screens; no sails with tilt, no curved forms.
 - Objective is USI only; cost is a constraint and tie-breaker, not a weighted objective.
 - Rotations limited to 0°, 45°, 90°, 135° (±15° during refinement).
+- The pair search covers two-structure combinations drawn from a shortlist (≤ 60 per type). Triples and candidates outside the shortlist are not checked. Including screens makes the search take about 6–8 s in the browser, so the default search uses canopies and pergolas; screens can be added in the Optimise tab.
 - The candidate gallery shows the best result of each size/height/orientation family from the first round, exactly as scored. It is a sample of what was evaluated, not a ranking of all possible designs.
 
 ## Cost

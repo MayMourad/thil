@@ -66,4 +66,22 @@ describe('optimiser gallery', () => {
       expect(usi).toBeCloseTo(c.usi, 6);
     }
   });
+
+  it('pair search never does worse than greedy and finds the canopy + screen combination at AED 80k', () => {
+    const sc = { ...defaultScenario(), budget: 80000 };
+    const r = optimize(sc, { ...defaultOptimizeConfig(sc), types: ['canopy', 'pergola', 'screen'] });
+    expect(r.pairSearch).not.toBeNull();
+    expect(r.proposedUsi!).toBeGreaterThanOrEqual(r.pairSearch!.greedyUsi! - 1e-9);
+    expect(r.verifiedUsi!).toBeCloseTo(r.proposedUsi!, 6);
+    expect(r.totalCost).toBeLessThanOrEqual(80000);
+    expect(r.added.map((s) => s.type).sort()).toEqual(['canopy', 'screen']);
+  }, 60000);
+
+  it('default AED 60k result is unchanged: one 16 × 10 m canopy, USI 50.6', () => {
+    const sc = defaultScenario();
+    const r = optimize(sc, defaultOptimizeConfig(sc));
+    expect(r.verifiedUsi!).toBeCloseTo(50.641, 2);
+    expect(r.totalCost).toBe(58200);
+    expect(r.pairSearch!.improvedOnGreedy).toBe(false);
+  });
 });

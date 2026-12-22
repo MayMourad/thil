@@ -224,7 +224,6 @@ export default function StudioPage() {
                 <svg viewBox="0 0 40 40" width="44" height="44"><path d="M20 3 L25 20 L20 17 L15 20 Z" fill="#242b29" /><path d="M20 37 L25 20 L20 23 L15 20 Z" fill="none" stroke="#242b29" /></svg>
               </div>
             </div>
-            <span className="eyebrow">study area 40 × 30 m</span>
           </div>
           <div className="hud bl">
             <span className="hint">{webgl ? 'Drag to orbit · scroll to zoom · click a structure, then drag it or its handles · drag the sun to change the time' : 'WebGL unavailable — plan view fallback'}</span>

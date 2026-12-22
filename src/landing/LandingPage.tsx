@@ -8,6 +8,7 @@ import { fmtMinutes, solarPosition } from '../engine/solar';
 import type { AnalysisResult } from '../engine/analysis';
 import { hasWebGL, prefersReducedMotion } from '../components/webgl';
 import ShadeMap from '../components/ShadeMap';
+import { TEAM, SCHOOL } from '../content/team';
 import { stageOf, type StoryState } from './story';
 
 const HeroScene = lazy(() => import('./HeroScene'));
@@ -165,9 +166,17 @@ export default function LandingPage() {
           <Link to="/studio" className="btn primary">Enter the Studio <span className="arrow">→</span></Link>
           <Link to="/method" className="btn ghost">Read the methodology</Link>
         </div>
+        <div className="team" aria-label="Team">
+          <span className="eyebrow">The team · {SCHOOL}</span>
+          <ul>
+            {TEAM.map((m) => (
+              <li key={m.name}><b>{m.name}</b><span className="num">{m.grade}</span></li>
+            ))}
+          </ul>
+        </div>
       </section>
       <footer className="foot">
-        <span>THIL | ظل — Climate-Responsive Public Spaces</span>
+        <span>THIL | ظل — Climate-Responsive Public Spaces · by {TEAM.map((m) => m.name).join(', ')} ({SCHOOL})</span>
         <span>Prototype for the Tatweer Hackathon 2026, Al Dhafra Students Track. Courtyard geometry, schedules and costs are hypothetical and illustrative.</span>
         <span>Photo: “Liwa Desert Dune”, JSPhotography2016, CC BY-SA 4.0, via Wikimedia Commons.</span>
       </footer>

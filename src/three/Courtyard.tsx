@@ -6,6 +6,7 @@ import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { localToWorld, postCount } from '../engine/geometry';
 import type { ActivityZone, Site, Structure } from '../engine/types';
+import { MODEL_BASE } from '../engine/decor';
 import { CourtyardFurniture, DetailedBuildings, Figures, ModelBase, Palms, mats } from './Architecture';
 import { deckTexture, gravelTexture, paverTexture, rubberTexture } from './textures';
 
@@ -29,7 +30,52 @@ export function Ground({ site }: { site: Site }) {
         <planeGeometry args={[w, d]} />
         <meshStandardMaterial map={pavers} roughness={0.92} />
       </mesh>
+      <ContactOcclusion site={site} />
     </group>
+  );
+}
+
+/**
+ * Soft ambient-occlusion "skirt" where ground meets walls, baked once from the building footprints.
+ * Purely a rendering cue for sky-light occlusion (max 30 % darkening, fades within ~1.5 m);
+ * it is not direct-beam shade and plays no part in the analysis.
+ */
+function ContactOcclusion({ site }: { site: Site }) {
+  const B = MODEL_BASE;
+  const tex = useMemo(() => {
+    const k = 8;
+    const W = (B.maxX - B.minX) * k, H = (B.maxZ - B.minZ) * k;
+    const c = document.createElement('canvas');
+    c.width = W;
+    c.height = H;
+    const g = c.getContext('2d')!;
+    const img = g.createImageData(W, H);
+    for (let py = 0; py < H; py++) {
+      const z = B.minZ + (py + 0.5) / k;
+      for (let px = 0; px < W; px++) {
+        const x = B.minX + (px + 0.5) / k;
+        let dmin = 99, inside = false;
+        for (const b of site.buildings) {
+          const dx = Math.max(b.minX - x, 0, x - b.maxX), dz = Math.max(b.minZ - z, 0, z - b.maxZ);
+          if (dx === 0 && dz === 0) { inside = true; break; }
+          const h = Math.min(1, b.height / 3);
+          dmin = Math.min(dmin, Math.hypot(dx, dz) / h);
+        }
+        const a = inside ? 0 : 0.3 * Math.exp(-dmin / 0.55);
+        img.data[(py * W + px) * 4 + 3] = Math.round(a * 255);
+      }
+    }
+    g.putImageData(img, 0, 0);
+    const t = new THREE.CanvasTexture(c);
+    t.needsUpdate = true;
+    return t;
+  }, [site, B]);
+  useEffect(() => () => tex.dispose(), [tex]);
+  return (
+    <mesh rotation-x={-Math.PI / 2} position={[(B.minX + B.maxX) / 2, 0.018, (B.minZ + B.maxZ) / 2]} renderOrder={1}>
+      <planeGeometry args={[B.maxX - B.minX, B.maxZ - B.minZ]} />
+      <meshBasicMaterial map={tex} color="#2a2620" transparent depthWrite={false} toneMapped={false} />
+    </mesh>
   );
 }
 

@@ -97,6 +97,14 @@ React 19 · TypeScript · Vite 8 · three.js r188 · React Three Fiber 9 · Drei
 
 ## Team
 
-*To be completed by the team — names, roles and contact details are intentionally not filled in.*
+| Name | Grade |
+|---|---|
+| May Ahmed Mourad | 12 |
+| Shamsa Faris Khalaf Al Mazrouei | 12 |
+| Fatima Mohamed Rashed Al Mazrouei | 11 |
+
+Individual roles and contact details are not listed here.
+
+**How THIL was built.** The team set the concept, the problem framing, the design direction and the decisions: shade weighted by activity, the courtyard scenario, the visual references and what to fix. The code, tests and documents were written with AI assistance (Claude, Anthropic) following the team's briefs, and the team reviewed the results.
 
 School: ADNOC Schools, Madinat Zayed (as entered in the hackathon brief). THIL has not been shortlisted, approved or adopted by any organisation.

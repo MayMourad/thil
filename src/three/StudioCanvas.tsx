@@ -35,7 +35,13 @@ function CameraRig({ onHeading }: { onHeading?: (deg: number) => void }) {
   const dragging = useStore((s) => s.dragging);
   const controls = useRef<any>(null); // eslint-disable-line @typescript-eslint/no-explicit-any
   const { camera, size } = useThree();
-  const planZoom = Math.max(4, Math.min(size.width / 60, size.height / 46));
+  const panels = useStore((s) => s.panels);
+  // fit the whole site (study area + 6 m margin) into the part of the canvas not covered by floating panels
+  const wide = size.width > 980;
+  const inset = wide ? { l: panels.left ? 330 : 16, r: panels.right ? 396 : 16, t: 150, b: 210 } : { l: 0, r: 0, t: 120, b: 40 };
+  const visW = Math.max(200, size.width - inset.l - inset.r), visH = Math.max(160, size.height - inset.t - inset.b);
+  const planZoom = Math.max(4, Math.min(visW / 52, visH / 42));
+  const planOff: [number, number, number] = [-(inset.l - inset.r) / 2 / planZoom, 0, -(inset.t - inset.b) / 2 / planZoom];
   const goal = useRef<{ pos: THREE.Vector3; target: THREE.Vector3; t: number } | null>(null);
   const reduced = typeof window !== 'undefined' && window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
 
@@ -71,7 +77,7 @@ function CameraRig({ onHeading }: { onHeading?: (deg: number) => void }) {
   return (
     <>
       {view === 'top' ? (
-        <OrthographicCamera makeDefault position={[0, 90, 0.001]} zoom={planZoom} near={0.1} far={400} />
+        <OrthographicCamera makeDefault position={[planOff[0], 90, planOff[2] + 0.001]} zoom={planZoom} near={0.1} far={400} />
       ) : (
         <PerspectiveCamera makeDefault position={PRESETS.perspective.pos} fov={42} near={0.5} far={900} />
       )}
@@ -83,7 +89,7 @@ function CameraRig({ onHeading }: { onHeading?: (deg: number) => void }) {
         maxPolarAngle={Math.PI / 2 - 0.04}
         minDistance={6}
         maxDistance={210}
-        target={[0, 0, 0]}
+        target={view === 'top' ? planOff : [0, 0, 0]}
         enableDamping
       />
     </>
@@ -153,7 +159,8 @@ export default function StudioCanvas({ onHeading }: { onHeading?: (deg: number) 
       {(mode === 'solar' || (showSunPath && view !== 'top' && view !== 'eye')) && <SunPath loc={sc.location} date={sc.analysis.date} time={time} radius={42} interactive emphasis={mode === 'solar'} />}
       {mode === 'solar' && <ShadowOutlines structures={sc.structures} sun={inst.sun} />}
       {selected && !selected.existing && !explode && <Manipulator st={selected} />}
-      {mode === 'analysis' && overlayValues && <ShadeOverlay values={overlayValues} grid={inst.grid} />}
+      {mode === 'analysis' && overlayValues && <ShadeOverlay values={overlayValues} grid={inst.grid} opacity={0.94} />}
+      {mode === 'analysis' && <ZoneOverlay zones={sc.zones} time={time} outlineOnly />}
       {mode === 'activity' && <ZoneOverlay zones={sc.zones} time={time} shade={inst.zones.map((z) => z.shade)} />}
     </Canvas>
   );

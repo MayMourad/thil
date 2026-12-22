@@ -529,9 +529,12 @@ function OptResult() {
         ))}
         <div><dt>Estimated cost</dt><dd>{fmtAED(r.totalCost)}</dd></div>
         <div><dt>Re-verified USI</dt><dd>{r.verifiedUsi?.toFixed(3) ?? '—'}</dd></div>
+        {r.pairSearch && (
+          <div><dt>Pairs checked</dt><dd>{r.pairSearch.pairsEvaluated.toLocaleString()} · {r.pairSearch.improvedOnGreedy ? 'better pair used' : 'greedy confirmed'}</dd></div>
+        )}
         <div><dt>Search time</dt><dd>{(r.durationMs / 1000).toFixed(1)} s</dd></div>
       </dl>
-      <p className="note">Deterministic bounded greedy search: best design found within the tested grid, not a guaranteed global optimum.</p>
+      <p className="note">Deterministic bounded greedy search, then an exact check of every feasible pair among the strongest candidates: best design found within the tested grid, not a guaranteed global optimum.</p>
     </div>
   );
 }

@@ -54,8 +54,8 @@ export default function ResultsPage() {
 
       {base && (
         <>
-          <MetricStrip baseline={baseline} proposal={chosen?.scenario ?? null} rb={base} rp={prop} />
           {prop && chosen && <Compare3D baseline={baseline} proposal={chosen.scenario} rb={base} rp={prop} />}
+          <MetricStrip baseline={baseline} proposal={chosen?.scenario ?? null} rb={base} rp={prop} />
           <section className="pgrid two">
             <div className="block">
               <h2 className="h2">Plan-view shade over the analysis period</h2>
@@ -193,23 +193,26 @@ const CompareCanvas = lazy(() => import('../three/CompareCanvas'));
 
 /** Rendered before/after with a draggable divider; same camera, sun and time on both sides. */
 function Compare3D({ baseline, proposal, rb, rp }: { baseline: Scenario; proposal: Scenario; rb: AnalysisResult; rp: AnalysisResult }) {
-  const [split, setSplit] = useState(0.88);
-  const [time, setTime] = useState(9 * 60 + 50);
-  // opening reveal: sweep the divider from mostly-baseline to mostly-proposal (once)
+  const [split, setSplit] = useState(0.92);
+  const [focusX, setFocusX] = useState<number | null>(null);
+  const [time, setTime] = useState(() => Math.min(rb.settings.endMin, Math.max(rb.settings.startMin, 13 * 60 + 30)));
+  // opening reveal: once the proposal's new structure is located on screen, sweep the divider onto it (once)
   useEffect(() => {
-    const target = 0.26;
+    if (focusX === null) return;
+    const target = focusX;
     if (window.matchMedia?.('(prefers-reduced-motion: reduce)').matches) { setSplit(target); return; }
     let raf = 0;
-    const t0 = performance.now() + 700;
+    const from = 0.92;
+    const t0 = performance.now() + 500;
     const tick = (t: number) => {
       const k = Math.min(1, Math.max(0, (t - t0) / 1800));
       const e = 1 - Math.pow(1 - k, 4);
-      setSplit(0.88 + (target - 0.88) * e);
+      setSplit(from + (target - from) * e);
       if (k < 1) raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, []);
+  }, [focusX]);
   const [overlay, setOverlay] = useState(false);
   const [webgl] = useState(hasWebGL);
   const box = useRef<HTMLDivElement>(null);
@@ -230,7 +233,7 @@ function Compare3D({ baseline, proposal, rb, rp }: { baseline: Scenario; proposa
       {!same && <p className="warn">The two scenes use different locations or dates; the render uses the baseline’s sun for both.</p>}
       <div className="cmp3d-stage" ref={box}>
         <Suspense fallback={<div className="stage-loading eyebrow">Loading 3D comparison…</div>}>
-          <CompareCanvas baseline={baseline} proposal={proposal} rb={rb} rp={rp} time={time} split={split} overlay={overlay} />
+          <CompareCanvas baseline={baseline} proposal={proposal} rb={rb} rp={rp} time={time} split={split} overlay={overlay} onFocusX={(fx) => setFocusX((v) => (v === null ? fx : v))} />
         </Suspense>
         <span className="cmp3d-tag l">Baseline · USI {rb.overall.usi?.toFixed(1) ?? '—'}</span>
         <span className="cmp3d-tag r">Proposal · USI {rp.overall.usi?.toFixed(1) ?? '—'}</span>

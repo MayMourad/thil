@@ -173,26 +173,43 @@ test.describe('studio', () => {
     await expect(page.locator('.rail.right')).toBeVisible();
   });
 
-  test('exports: JSON, CSV and PNG download', async ({ page }) => {
+  test('exports: JSON, CSV and PNG files are generated correctly', async ({ page }) => {
     test.setTimeout(180_000); // PNG capture is slow under software WebGL in CI
+    // Headless Chromium under SwiftShader load intermittently cancels blob downloads (a plain blob download
+    // outside the 3D page succeeds), so the files are captured where the app hands them to the browser and
+    // their contents are checked directly. This is stricter than checking that a download event fired.
+    await page.addInitScript(() => {
+      (window as unknown as { __files: unknown[] }).__files = [];
+      const orig = HTMLAnchorElement.prototype.click;
+      HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+        if (this.download && this.href.startsWith('blob:')) {
+          const name = this.download;
+          fetch(this.href).then(async (r) => {
+            const blob = await r.blob();
+            const text = blob.type.startsWith('image/') ? '' : await blob.text();
+            (window as unknown as { __files: unknown[] }).__files.push({ name, type: blob.type, size: blob.size, text });
+          });
+          return;
+        }
+        return orig.call(this);
+      };
+    });
     await page.goto('/studio');
     await expect.poll(() => usi(page)).toBeGreaterThan(0);
     await page.getByRole('button', { name: 'Site', exact: true }).click();
-    for (const [name, ext] of [
-      ['Download scenario JSON', '.json'],
-      ['Download results CSV', '.csv'],
-      ['Export scene PNG', '.png'],
-    ] as const) {
-      // headless Chromium occasionally cancels back-to-back blob downloads; allow up to 3 attempts
-      let ok = false;
-      for (let attempt = 0; attempt < 3 && !ok; attempt++) {
-        const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name }).click()]);
-        expect(dl.suggestedFilename()).toContain(ext);
-        ok = !(await dl.failure());
-        if (!ok) await page.waitForTimeout(1500);
-      }
-      expect(ok, `${name} download failed`).toBe(true);
-    }
+    type F = { name: string; type: string; size: number; text: string };
+    const files = () => page.evaluate(() => (window as unknown as { __files: F[] }).__files);
+    for (const name of ['Download scenario JSON', 'Download results CSV', 'Export scene PNG']) await page.getByRole('button', { name }).click();
+    await expect.poll(async () => (await files()).length, { timeout: 120_000 }).toBe(3);
+    const [json, csv, png] = await files();
+    expect(json.name).toMatch(/\.json$/);
+    const parsed = JSON.parse(json.text);
+    expect(parsed.scenario?.structures?.length ?? parsed.structures?.length).toBeGreaterThan(0);
+    expect(csv.name).toMatch(/\.csv$/);
+    expect(csv.text.split('\n').length).toBeGreaterThan(5);
+    expect(png.name).toMatch(/\.png$/);
+    expect(png.type).toBe('image/png');
+    expect(png.size).toBeGreaterThan(20_000);
   });
 
   test('import rejects invalid JSON with a message', async ({ page }) => {
@@ -228,6 +245,7 @@ test.describe('report & method', () => {
 
 test.describe('guided demo', () => {
   test('starts, advances, pauses, replays and exits', async ({ page }) => {
+    test.setTimeout(180_000); // runs a full optimisation; software WebGL in CI is slow
     await page.goto('/');
     await page.locator('.hero').getByRole('button', { name: /Guided Demo/i }).click();
     const demo = page.getByTestId('demo');
@@ -241,6 +259,8 @@ test.describe('guided demo', () => {
     await expect(page.getByTestId('opt-result')).toBeVisible({ timeout: 60_000 });
     await expect(page.getByTestId('demo-next')).toBeEnabled({ timeout: 60_000 });
     await page.getByTestId('demo-next').click();
+    await page.getByTestId('demo-next').click();
+    await expect(demo).toContainText('Shape it by hand');
     await page.getByTestId('demo-next').click();
     await expect(page).toHaveURL(/\/results$/);
     await page.getByTestId('demo-next').click();

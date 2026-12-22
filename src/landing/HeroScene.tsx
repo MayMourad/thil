@@ -18,7 +18,7 @@ const smooth = (a: number, b: number, x: number) => {
 
 // camera keyframes per narrative stage: [position, target]
 const KEYS: [number[], number[]][] = [
-  [[62, 38, 70], [-16, 0, -3]], // hero
+  [[70, 44, 66], [-40, -12, 8]], // hero — model sits right of the headline
   [[40, 66, 54], [0, 0, 0]], // 1 challenge
   [[-58, 34, 46], [0, 0, 0]], // 2 observation
   [[-44, 24, 36], [-8, 2, 3]], // 3 intervention
@@ -42,7 +42,7 @@ function Director({ story, sc, reduced }: { story: MutableRefObject<StoryState>;
     const { p } = story.current;
     // --- time of day for the story
     let t: number;
-    if (p < 0.12) t = reduced ? 8 * 60 + 30 : 7 * 60 + 40 + 140 * (0.5 + 0.5 * Math.sin(clock.current * 0.1 - 1.2)); // hero: morning drift 07:40–10:00
+    if (p < 0.12) t = reduced ? 7 * 60 + 30 : 7 * 60 + 5 + 70 * (0.5 + 0.5 * Math.sin(clock.current * 0.1 - 1.2)); // hero: low morning sun 07:05–08:15, long shadows
     else if (p < 0.28) t = 12 * 60;
     else if (p < 0.46) t = 6 * 60 + 40 + smooth(0.28, 0.46, p) * (11 * 60); // sweep 06:40 → 17:40
     else t = 11 * 60 + 55; // lunch break
@@ -50,9 +50,10 @@ function Director({ story, sc, reduced }: { story: MutableRefObject<StoryState>;
     const v = sunVector(Math.max(pos.altitudeDeg, 1), pos.azimuthDeg);
     if (light.current) {
       light.current.position.set(v[0] * 80, v[1] * 80, v[2] * 80);
-      light.current.intensity = 0.9 + 3.1 * smooth(0, 15, pos.altitudeDeg);
+      light.current.intensity = 1.0 + 3.4 * smooth(0, 15, pos.altitudeDeg);
+      light.current.color.set('#ffcf98').lerp(new THREE.Color('#fff0dc'), smooth(5, 45, pos.altitudeDeg));
     }
-    if (hemi.current) hemi.current.intensity = 0.3 + 0.12 * smooth(0, 15, pos.altitudeDeg);
+    if (hemi.current) hemi.current.intensity = 0.46 + 0.1 * smooth(0, 15, pos.altitudeDeg);
     (scene.background as THREE.Color | null)?.copy?.(skyColor(pos.altitudeDeg).lerp(new THREE.Color('#f3efe6'), 0.35));
     (window as unknown as { __thilHeroTime?: number }).__thilHeroTime = t;
 
@@ -60,7 +61,7 @@ function Director({ story, sc, reduced }: { story: MutableRefObject<StoryState>;
     let i = 0;
     while (i < BOUNDS.length - 2 && p >= BOUNDS[i + 1]) i++;
     const f = smooth(0, 1, (p - BOUNDS[i]) / (BOUNDS[i + 1] - BOUNDS[i]));
-    const a = KEYS[i], b = KEYS[i + 1];
+    const a = KEYS[Math.min(i, KEYS.length - 1)], b = KEYS[Math.min(i + 1, KEYS.length - 1)];
     tmpP.set(a[0][0] + (b[0][0] - a[0][0]) * f, a[0][1] + (b[0][1] - a[0][1]) * f, a[0][2] + (b[0][2] - a[0][2]) * f);
     tmpT.set(a[1][0] + (b[1][0] - a[1][0]) * f, a[1][1] + (b[1][1] - a[1][1]) * f, a[1][2] + (b[1][2] - a[1][2]) * f);
     if (!reduced && i === 0) {
@@ -76,8 +77,8 @@ function Director({ story, sc, reduced }: { story: MutableRefObject<StoryState>;
 
   return (
     <>
-      <hemisphereLight ref={hemi} args={['#f6efe2', '#b49a74', 0.8]} />
-      <ambientLight intensity={0.05} />
+      <hemisphereLight ref={hemi} args={['#cdd8df', '#b59c78', 0.5]} />
+      <ambientLight intensity={0.03} />
       <directionalLight
         ref={light}
         castShadow

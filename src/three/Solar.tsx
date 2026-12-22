@@ -3,6 +3,7 @@ import { useThree, type ThreeEvent } from '@react-three/fiber';
 import { Line } from '@react-three/drei';
 import { Label } from './Label';
 import * as THREE from 'three';
+import { paintShadeField } from '../components/shadeRamp';
 import { shadowPolygon } from '../engine/geometry';
 import { fmtMinutes, solarPosition, sunVector, type GeoLocation } from '../engine/solar';
 import { useStore } from '../state/store';
@@ -45,15 +46,16 @@ export function SunLight({ sun, altitude, shadowSize = typeof window !== 'undefi
     }
   }, []);
   const D = 110;
-  const warm = new THREE.Color('#ffd9a8').lerp(new THREE.Color('#fff6e8'), smooth(5, 40, altitude));
+  // warm key, cool sky fill: shaded faces read cooler than sunlit ones, as in daylight
+  const warm = new THREE.Color('#ffcf98').lerp(new THREE.Color('#fff0dc'), smooth(5, 45, altitude));
   return (
     <>
-      <hemisphereLight args={['#f6efe2', '#b49a74', day ? 0.3 + 0.12 * k : 0.18]} />
-      <ambientLight intensity={day ? 0.05 : 0.04} />
+      <hemisphereLight args={['#cdd8df', '#b59c78', day ? 0.46 + 0.1 * k : 0.18]} />
+      <ambientLight intensity={day ? 0.03 : 0.04} />
       <directionalLight
         ref={light}
         position={[sun[0] * D, Math.max(sun[1], 0.02) * D, sun[2] * D]}
-        intensity={day ? 0.9 + 3.1 * k : 0}
+        intensity={day ? 1.0 + 3.4 * k : 0}
         color={warm}
         castShadow={day}
         shadow-mapSize={[shadowSize, shadowSize]}
@@ -158,7 +160,7 @@ export function SunPath({ loc, date, time, radius = 38, interactive = false, emp
           <Line points={[[0, 0.05, 0], sunP]} color="#c28b43" lineWidth={1} transparent opacity={0.55} />
         </>
       )}
-      <CompassRing radius={radius} />
+      {emphasis && <CompassRing radius={radius} />}
     </group>
   );
 }
@@ -198,22 +200,10 @@ export function ShadowOutlines({ structures, sun }: { structures: Structure[]; s
 /** Cell-exact shade overlay. values: 0..1 per cell (row-major, j = z index). */
 export function ShadeOverlay({ values, grid, opacity = 0.82 }: { values: ArrayLike<number>; grid: { x0: number; z0: number; nx: number; nz: number; cell: number }; opacity?: number }) {
   const tex = useMemo(() => {
-    const data = new Uint8Array(grid.nx * grid.nz * 4);
-    const sun = [214, 150, 72], shade = [56, 92, 86];
-    for (let j = 0; j < grid.nz; j++)
-      for (let i = 0; i < grid.nx; i++) {
-        const v = values[j * grid.nx + i] ?? 0;
-        // DataTexture row 0 = bottom of the plane = world +z (south) after rotation
-        const r = (grid.nz - 1 - j) * grid.nx + i;
-        data[r * 4] = sun[0] + (shade[0] - sun[0]) * v;
-        data[r * 4 + 1] = sun[1] + (shade[1] - sun[1]) * v;
-        data[r * 4 + 2] = sun[2] + (shade[2] - sun[2]) * v;
-        data[r * 4 + 3] = 255;
-      }
-    const t = new THREE.DataTexture(data, grid.nx, grid.nz, THREE.RGBAFormat);
-    t.magFilter = THREE.NearestFilter;
-    t.minFilter = THREE.NearestFilter;
+    // canvas row 0 = north (−z); a CanvasTexture with flipY maps it to the plane's top edge = −z after rotation
+    const t = new THREE.CanvasTexture(paintShadeField(values, grid, 8));
     t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = 8;
     t.needsUpdate = true;
     return t;
   }, [values, grid]);
@@ -228,7 +218,7 @@ export function ShadeOverlay({ values, grid, opacity = 0.82 }: { values: ArrayLi
 }
 
 /** Activity zones with schedule-aware labels. */
-export function ZoneOverlay({ zones, time, shade }: { zones: ActivityZone[]; time: number; shade?: (number | null)[] }) {
+export function ZoneOverlay({ zones, time, shade, outlineOnly = false }: { zones: ActivityZone[]; time: number; shade?: (number | null)[]; outlineOnly?: boolean }) {
   return (
     <group>
       {zones.map((z, i) => {
@@ -239,18 +229,21 @@ export function ZoneOverlay({ zones, time, shade }: { zones: ActivityZone[]; tim
         ];
         return (
           <group key={z.id}>
-            <mesh rotation-x={-Math.PI / 2} position={[(z.minX + z.maxX) / 2, 0.04, (z.minZ + z.maxZ) / 2]}>
-              <planeGeometry args={[w, d]} />
-              <meshBasicMaterial color={z.color} transparent opacity={active ? 0.55 : z.priority === 0 ? 0.12 : 0.25} depthWrite={false} />
-            </mesh>
-            <Line points={outline} color={z.color} lineWidth={active ? 2.5 : 1.2} />
+            {!outlineOnly && (
+              <mesh rotation-x={-Math.PI / 2} position={[(z.minX + z.maxX) / 2, 0.04, (z.minZ + z.maxZ) / 2]}>
+                <planeGeometry args={[w, d]} />
+                <meshBasicMaterial color={z.color} transparent opacity={active ? 0.62 : z.priority === 0 ? 0.14 : 0.3} depthWrite={false} />
+              </mesh>
+            )}
+            <Line points={outline} color={outlineOnly ? '#242b29' : z.color} lineWidth={outlineOnly ? 1.4 : active ? 3 : 1.5} dashed={z.priority === 0} dashSize={0.6} gapSize={0.4} />
             <Label
-              position={[(z.minX + z.maxX) / 2, 1.2, (z.minZ + z.maxZ) / 2]}
+              position={[(z.minX + z.maxX) / 2, outlineOnly ? 0.3 : 1.2, (z.minZ + z.maxZ) / 2]}
               height={1.15}
+              px={outlineOnly ? 12 : 13}
               text={z.name}
               bold={active}
               border={active ? '#242b29' : 'rgba(36,43,41,0.3)'}
-              sub={`w ${z.priority}${active ? ' · in use' : z.priority === 0 ? ' · not weighted' : ' · idle'}${shade && shade[i] !== null && shade[i] !== undefined ? ` · ${Math.round(shade[i]! * 100)}% shaded` : ''}`}
+              sub={outlineOnly ? undefined : `w ${z.priority}${active ? ' · in use' : z.priority === 0 ? ' · not weighted' : ' · idle'}${shade && shade[i] !== null && shade[i] !== undefined ? ` · ${Math.round(shade[i]! * 100)}% shaded` : ''}`}
             />
           </group>
         );

@@ -137,6 +137,7 @@ export default function MethodPage() {
           <li><b>Score</b> every feasible candidate with the same ray-casting engine, using a per-time spatial index to skip occluders that cannot reach a cell. The baseline (do nothing) is always a candidate.</li>
           <li><b>Refine</b> the best eight design families with ±1 m, ±0.5 m and ±15° local moves.</li>
           <li><b>Select</b> deterministically — highest USI, then lowest cost, then generation order — and repeat greedily up to the structure limit, budget or a minimum gain of 0.1 USI points.</li>
+          <li><b>Check pairs</b> — greedy picks can miss complementary designs (a roof for midday PE plus a vertical screen for the low morning sun) when the first pick uses most of the budget. Every feasible, non-overlapping, within-budget pair among up to 60 strong candidates per type is scored exactly; the better of the pair and the greedy result is kept.</li>
           <li><b>Verify</b> the final scene from scratch with the full analysis; the recomputed USI is shown next to the search value.</li>
         </ol>
         <p className="note">The result is the best design found within the searched space. It is not a proven global optimum. If no candidate is feasible or none improves the baseline, THIL says so and recommends no change.</p>

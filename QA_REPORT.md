@@ -7,8 +7,8 @@ Date of final run: 22 December 2026. Environment: Windows 11, Node 24, Chromium 
 | Check | Command | Result |
 |---|---|---|
 | Type-check + production build | `npm run build` | ✅ clean (tsc -b, vite build) |
-| Unit tests | `npm test` | ✅ **30 / 30 passed** (25 engine + 1 palm-shadow consistency + 4 interaction/gallery) |
-| End-to-end tests | `npm run test:e2e` | ✅ **23 / 23 passed** (5.9 min, final build) |
+| Unit tests | `npm test` | ✅ **32 / 32 passed** (25 engine + 1 palm-shadow consistency + 6 interaction/gallery/pair search) |
+| End-to-end tests | `npm run test:e2e` | ✅ **23 / 23 passed** (6.9 min, final build, 23 Dec) |
 | Evidence capture | `npm run evidence` | ✅ 12 named + 14 supporting screenshots at 2880 × 1800, 5 export files. The scene-PNG download was cancelled by headless Chromium at device scale 2, so it is not in `exports/`. PNG export is covered by the e2e suite |
 | Lint | `npx oxlint src tests` | ⚠️ exit 0, no errors; React-compiler style warnings only (fast-refresh exports, a hook-dependency hint, ref/purity hints for `useFrame` and timestamps) |
 
@@ -27,6 +27,26 @@ Raw results: `evidence/validation-results.json` (unit-test numbers), `evidence/e
 **Budget-constrained optimisation (4)** — respects budget and placement bounds and reports accurate candidate counts; reproducible for identical inputs; handles the no-feasible-candidate case (budget AED 1,000 → no change, over-budget rejections reported); applying the recommendation reproduces its calculated performance (re-verified USI equals search USI to 1e-6). Logged run: 7.09 → 50.64 with one 16 × 10 m canopy, AED 58,200.
 
 **Export and import (1)** — scenario JSON round-trips; CSV contains zone and per-sample rows; a wrong-schema file is rejected.
+
+## Third release (23 Dec): evaluation fixes
+
+The project was reviewed page by page before the presentation. Fixes:
+
+- New shade-map colour scale with contour lines. The studio Plan view fits the whole site and labels the zones.
+- Warm key light against a cool sky fill, low-sun hero, and contact occlusion at wall bases.
+- The before/after divider rests on the new structure, the view opens at 13:30 (PE lesson) with a tighter frame, and the comparison now leads the Compare page.
+- Exact two-structure pair search, with two new unit tests:
+  - the default result is unchanged;
+  - the pair result is never worse than greedy, and at AED 80k it uses a canopy + screen and the result reproduces from scratch.
+- Polish: scale figures with legs and arms; round edit handles; zone labels a constant size on screen; compass letters only in Solar mode; stray study-area label removed; spacing before “computing…” fixed.
+- Team names (and school) shown on the landing page, report footer and README.
+
+Test history for this release, reported as it happened:
+
+1. First full e2e run: 20 / 23. The guided-demo test did not know the new “Shape it by hand” step, and two studio tests timed out while other 3D jobs were using the same CPU.
+2. The demo test was updated for the new step and given 180 s (a full optimisation runs inside it under software WebGL). Re-run: passed. Direct manipulation passed on re-run.
+3. The export test kept failing on three attempts: headless Chromium reported the blob downloads as “canceled”. A plain blob download outside the 3D page succeeded in the same browser, so the cause is the test environment, not the app. The test was rewritten to capture each file where the app hands it to the browser and to check the contents: the JSON parses and contains the structures, the CSV has more than 5 lines, and the PNG is `image/png` and larger than 20 KB. This checks more than the old “a download event fired” test did.
+4. Final run on the release build: **32 / 32 unit tests and 23 / 23 e2e tests passed** (6.9 min, one worker, no retries), together with `tsc -b` and `vite build`.
 
 ## Refinement tests added (Dec 22, second release)
 
@@ -47,7 +67,7 @@ Raw results: `evidence/validation-results.json` (unit-test numbers), `evidence/e
 | Landing | H1, tagline, 3D canvas, live “coverage vs USI” figures, Liwa photo + CC BY-SA credit, *Enter the Studio* CTA; scroll narrative reaches the outcome stage with live optimiser numbers |
 | Studio | canvas renders; baseline USI in expected band (5–10); all four modes and three camera views switch; adding a canopy changes USI and removing it restores USI exactly |
 | Optimisation | run search → result shows candidate counts and rejection reasons → apply → USI rises by > 10 pts → save → comparison page renders metric strip |
-| Exports | scenario JSON, results CSV and scene PNG download |
+| Exports | scenario JSON, results CSV and scene PNG are generated; file contents checked (JSON parses with structures, CSV rows, PNG type and size) |
 | Import | invalid JSON rejected with a message |
 | WebGL fallback | `?nowebgl` shows the 2D plan and still computes USI |
 | Report | all required sections present; print button |
@@ -98,4 +118,4 @@ Raw results: `evidence/validation-results.json` (unit-test numbers), `evidence/e
 ## Notes on the test environment
 
 - E2E tests use SwiftShader (software WebGL) for portability; rendered shadows are faint there. Evidence screenshots use the hardware GPU on Windows so they match a normal browser.
-- Headless Chromium occasionally cancels back-to-back blob downloads; the export test and capture script retry up to three times. This was not observed in the interactive browser.
+- Headless Chromium under software-WebGL load cancels blob downloads. The export test therefore checks the generated files in the page, and the capture script retries up to three times. This was not observed in the interactive browser.

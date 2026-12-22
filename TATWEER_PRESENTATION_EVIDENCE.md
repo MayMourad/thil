@@ -52,6 +52,12 @@ Proposal: one 16 × 10 m canopy, 3.5 m high, rotated 90°, centred at (−13.5, 
 
 Key message: **coverage rose 1.8×, useful shade rose 7×** — because the design targets the right place and time.
 
+**Second finding (genuine engine output, see SCIENTIFIC_METHODOLOGY §6):** the recommended canopy lifts the Play & PE court from 2.8 to 97.2, but **morning assembly (weight 5) stays at 7.4**. At 07:30 the sun is 22.6° high, so no roof at 3.5 m can shade it.
+- A screens-only search lifts assembly to **91.3**: two 10 m east-facing screens, AED 51,368, overall USI 30.6.
+- At AED 80,000 the pair search combines a 14 × 10 m canopy with one 10 m screen: USI **60.65**, assembly 53.5, AED 78,734.
+- At AED 60,000, 3,855 pairs were checked exactly (screens included) and none beat the single canopy.
+- Message: *low morning sun calls for walls, not roofs*. THIL makes that trade-off visible before anything is built.
+
 - Visuals: `11-baseline-vs-proposal.png` (rendered before/after, same camera and sun), `x11b-comparison-full.png`, `x09b-proposal-architectural.png`
 - Data: `evidence/exports/baseline-*.{json,csv}`, `evidence/exports/proposal-*.{json,csv}`
 

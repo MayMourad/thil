@@ -104,7 +104,7 @@
 .hud .seg.sub button { font-size: 11px; }
 .btn.light { background: color-mix(in srgb, var(--porcelain) 85%, transparent); }
 .legend { display: flex; align-items: center; gap: 8px; font-size: 11px; background: color-mix(in srgb, var(--porcelain) 90%, transparent); padding: 5px 8px; border: 1px solid var(--rule); }
-.legend .ramp { width: 90px; height: 8px; background: linear-gradient(90deg, rgb(214, 150, 72), rgb(56, 92, 86)); order: 1; }
+.legend .ramp { width: 90px; height: 8px; background: linear-gradient(90deg, rgb(228, 172, 104) 0%, rgb(234, 212, 174) 20%, rgb(176, 190, 172) 45%, rgb(104, 138, 124) 70%, rgb(38, 66, 60) 100%); order: 1; }
 .legend .num:first-of-type { order: 0; }
 .legend .num:last-of-type { order: 2; }
 .legend.plain { font-family: var(--mono); }
@@ -237,3 +237,4 @@
 .gal .planthumb { width: 112px; height: auto; display: block; }
 .gal-meta { display: grid; gap: 1px; font-size: 11px; color: var(--slate); }
 .gal-meta b { font-size: 13px; color: var(--ink); }
+.eyebrow.pulse { margin-left: 10px; }

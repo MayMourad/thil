@@ -128,14 +128,17 @@ export function Manipulator({ st }: { st: Structure }) {
   const handle = (kind: Kind, p: [number, number, number]) => {
     const on = hot === kind || active === kind;
     return (
-      <mesh key={kind} position={p} {...ev(kind)} scale={(on ? 1.35 : 1) * zk} renderOrder={10}>
-        <boxGeometry args={[0.42, 0.42, 0.42]} />
-        <meshBasicMaterial color={on ? OCHRE : '#fcfaf5'} depthTest={false} transparent opacity={0.98} />
-        <lineSegments renderOrder={11}>
-          <edgesGeometry args={[new THREE.BoxGeometry(0.42, 0.42, 0.42)]} />
-          <lineBasicMaterial color={INK} depthTest={false} />
-        </lineSegments>
-      </mesh>
+      <group key={kind} position={p} scale={(on ? 1.3 : 1) * zk}>
+        {/* ink rim (back faces) around a porcelain knob; ochre while hovered or dragged */}
+        <mesh renderOrder={10}>
+          <sphereGeometry args={[0.3, 20, 14]} />
+          <meshBasicMaterial color={INK} side={THREE.BackSide} depthTest={false} transparent opacity={0.95} />
+        </mesh>
+        <mesh {...ev(kind)} renderOrder={11}>
+          <sphereGeometry args={[0.24, 20, 14]} />
+          <meshBasicMaterial color={on ? OCHRE : '#fcfaf5'} depthTest={false} transparent opacity={0.99} />
+        </mesh>
+      </group>
     );
   };
 
