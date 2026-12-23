@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { Line } from '@react-three/drei';
 import { useStore } from '../state/store';
 import { Label } from './Label';
+import { t0 } from '../i18n';
 import { useFrame, type ThreeEvent } from '@react-three/fiber';
 import * as THREE from 'three';
 import { localToWorld, postCount } from '../engine/geometry';
@@ -315,9 +316,9 @@ function ExplodeLabels({ st }: { st: Structure }) {
   const x = st.width / 2 + 0.9;
   return (
     <group>
-      <Label text={st.type === 'pergola' ? 'Solid timber roof deck' : 'Opaque fabric roof'} sub="analysed plate" position={[x, st.height + 2.2, 0]} height={0.75} />
-      <Label text="Perimeter beams" sub="illustrative" position={[x, st.height + 0.7, 0]} height={0.6} />
-      <Label text="Posts + base plates" sub="not a structural design" position={[x, st.height * 0.45, 0]} height={0.6} />
+      <Label text={t0(st.type === 'pergola' ? 'Solid timber roof deck' : 'Opaque fabric roof')} sub={t0('analysed plate')} position={[x, st.height + 2.2, 0]} height={0.75} />
+      <Label text={t0('Perimeter beams')} sub={t0('illustrative')} position={[x, st.height + 0.7, 0]} height={0.6} />
+      <Label text={t0('Posts + base plates')} sub={t0('not a structural design')} position={[x, st.height * 0.45, 0]} height={0.6} />
     </group>
   );
 }

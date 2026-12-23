@@ -301,3 +301,21 @@ test.describe('accessibility & motion', () => {
     });
   }
 });
+
+test('Arabic option: the switch turns the interface right-to-left and back, with live results unchanged', async ({ page }) => {
+  await page.goto('/studio');
+  await expect(page.getByTestId('usi')).not.toHaveText('—', { timeout: 20000 });
+  const before = await usi(page);
+  await page.getByTestId('lang-toggle').click();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'rtl');
+  await expect(page.locator('html')).toHaveAttribute('lang', 'ar');
+  await expect(page.getByRole('link', { name: 'الاستوديو' })).toBeVisible();
+  await expect(page.getByText('مؤشر الظل المفيد').first()).toBeVisible();
+  expect(await usi(page)).toBe(before);
+  // the choice persists across pages and reloads
+  await page.goto('/method');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('كيف يحسب ظل، وما الذي لا يحسبه.');
+  await page.getByTestId('lang-toggle').click();
+  await expect(page.locator('html')).toHaveAttribute('dir', 'ltr');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('How THIL calculates — and what it does not.');
+});

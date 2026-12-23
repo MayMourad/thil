@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useStore, type SavedScenario } from '../state/store';
 import { prefersReducedMotion } from '../components/webgl';
 import type { Scenario } from '../engine/types';
+import { useT } from '../i18n';
 
 /**
  * Guided demo: drives the real studio, optimiser, comparison and report — nothing is pre-recorded.
@@ -142,6 +143,7 @@ function buildSteps(reduced: boolean): Step[] {
 
 export default function GuidedDemo() {
   const nav = useNavigate();
+  const t = useT();
   const [active, setActive] = useState(false);
   const [i, setI] = useState(0);
   const [paused, setPaused] = useState(false);
@@ -247,16 +249,16 @@ export default function GuidedDemo() {
   const done = steps.slice(0, i).reduce((a, b) => a + b.dur, 0) + elapsed;
 
   return (
-    <div className="demo" role="dialog" aria-label="Guided demo" data-testid="demo">
+    <div className="demo" role="dialog" aria-label={t('Guided demo')} data-testid="demo">
       {rect && <div className="demo-spot" style={{ left: rect.left - 6, top: rect.top - 6, width: rect.width + 12, height: rect.height + 12 }} />}
       <div className="demo-card">
         <div className="demo-top">
-          <span className="eyebrow">Guided demo · live engine · {String(i + 1).padStart(2, '0')} / {String(steps.length).padStart(2, '0')}</span>
-          <button className="demo-x" onClick={() => close(true)} aria-label="Exit demo and restore previous scene" data-testid="demo-exit">×</button>
+          <span className="eyebrow">{t('Guided demo · live engine')} · {String(i + 1).padStart(2, '0')} / {String(steps.length).padStart(2, '0')}</span>
+          <button className="demo-x" onClick={() => close(true)} aria-label={t('Exit demo and restore previous scene')} data-testid="demo-exit">×</button>
         </div>
-        <h3 className="serif">{s.title}</h3>
-        <p>{s.body}</p>
-        {busy && <p className="demo-busy num">Running the engine…</p>}
+        <h3 className="serif">{t(s.title)}</h3>
+        <p>{t(s.body)}</p>
+        {busy && <p className="demo-busy num">{t('Running the engine…')}</p>}
         <div className="demo-bar" aria-hidden="true">
           {steps.map((x, k) => (
             <i key={k} style={{ flex: Math.max(4, x.dur) }}>
@@ -267,16 +269,16 @@ export default function GuidedDemo() {
         <div className="demo-ctl">
           {!last ? (
             <>
-              <button className="btn sm ghost" onClick={() => enterStep(i - 1)} disabled={i === 0}>← Back</button>
-              <button className="btn sm ghost" onClick={() => setPaused((p) => !p)} data-testid="demo-pause">{paused ? 'Resume' : 'Pause'}</button>
-              <button className="btn sm primary" onClick={() => enterStep(i + 1)} disabled={busy} data-testid="demo-next">Next →</button>
+              <button className="btn sm ghost" onClick={() => enterStep(i - 1)} disabled={i === 0}>{t('← Back')}</button>
+              <button className="btn sm ghost" onClick={() => setPaused((p) => !p)} data-testid="demo-pause">{t(paused ? 'Resume' : 'Pause')}</button>
+              <button className="btn sm primary" onClick={() => enterStep(i + 1)} disabled={busy} data-testid="demo-next">{t('Next →')}</button>
               <span className="num muted demo-t">{Math.floor(done)} / {total} s</span>
             </>
           ) : (
             <>
-              <button className="btn sm primary" onClick={() => close(false)} data-testid="demo-keep">Explore this scene</button>
-              <button className="btn sm ghost" onClick={() => enterStep(0)} data-testid="demo-replay">Replay</button>
-              <button className="btn sm ghost" onClick={() => close(true)}>Restore my previous scene</button>
+              <button className="btn sm primary" onClick={() => close(false)} data-testid="demo-keep">{t('Explore this scene')}</button>
+              <button className="btn sm ghost" onClick={() => enterStep(0)} data-testid="demo-replay">{t('Replay')}</button>
+              <button className="btn sm ghost" onClick={() => close(true)}>{t('Restore my previous scene')}</button>
             </>
           )}
         </div>

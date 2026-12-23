@@ -9,6 +9,7 @@ import { fmtMinutes, solarPosition, sunVector, type GeoLocation } from '../engin
 import { useStore } from '../state/store';
 import type { ActivityZone, Structure } from '../engine/types';
 import { zoneWeight } from '../engine/analysis';
+import { useT } from '../i18n';
 
 const clamp01 = (x: number) => Math.max(0, Math.min(1, x));
 const smooth = (a: number, b: number, x: number) => {
@@ -78,6 +79,7 @@ export function SunLight({ sun, altitude, shadowSize = typeof window !== 'undefi
  * nearest computed sample sets the local time, which drives light, shadows and overlays.
  */
 export function SunPath({ loc, date, time, radius = 38, interactive = false, emphasis = true }: { loc: GeoLocation; date: string; time: number; radius?: number; interactive?: boolean; emphasis?: boolean }) {
+  const t = useT();
   const { pts, hours, samples } = useMemo(() => {
     const pts: THREE.Vector3[] = [];
     const hours: { p: [number, number, number]; h: number }[] = [];
@@ -156,7 +158,7 @@ export function SunPath({ loc, date, time, radius = 38, interactive = false, emp
             <sphereGeometry args={[2.6, 32, 32]} />
             <meshBasicMaterial color="#f7c983" transparent opacity={0.28} depthWrite={false} />
           </mesh>
-          {interactive && <Label text={fmtMinutes(time)} sub={`alt ${cur.altitudeDeg.toFixed(1)}° · az ${cur.azimuthDeg.toFixed(1)}°`} position={[sunP[0], sunP[1] + 3.8, sunP[2]]} height={1.5} px={17} />}
+          {interactive && <Label text={fmtMinutes(time)} sub={`${t('alt')}\u200E ${cur.altitudeDeg.toFixed(1)}° · ${t('az')}\u200E ${cur.azimuthDeg.toFixed(1)}°`} position={[sunP[0], sunP[1] + 3.8, sunP[2]]} height={1.5} px={17} />}
           <Line points={[[0, 0.05, 0], sunP]} color="#c28b43" lineWidth={1} transparent opacity={0.55} />
         </>
       )}
@@ -219,6 +221,7 @@ export function ShadeOverlay({ values, grid, opacity = 0.82 }: { values: ArrayLi
 
 /** Activity zones with schedule-aware labels. */
 export function ZoneOverlay({ zones, time, shade, outlineOnly = false }: { zones: ActivityZone[]; time: number; shade?: (number | null)[]; outlineOnly?: boolean }) {
+  const t = useT();
   return (
     <group>
       {zones.map((z, i) => {
@@ -240,10 +243,10 @@ export function ZoneOverlay({ zones, time, shade, outlineOnly = false }: { zones
               position={[(z.minX + z.maxX) / 2, outlineOnly ? 0.3 : 1.2, (z.minZ + z.maxZ) / 2]}
               height={1.15}
               px={outlineOnly ? 12 : 13}
-              text={z.name}
+              text={t.l(z.name)}
               bold={active}
               border={active ? '#242b29' : 'rgba(36,43,41,0.3)'}
-              sub={outlineOnly ? undefined : `w ${z.priority}${active ? ' · in use' : z.priority === 0 ? ' · not weighted' : ' · idle'}${shade && shade[i] !== null && shade[i] !== undefined ? ` · ${Math.round(shade[i]! * 100)}% shaded` : ''}`}
+              sub={outlineOnly ? undefined : `w ${z.priority} · ${t(active ? 'in use' : z.priority === 0 ? 'not weighted' : 'idle')}${shade && shade[i] !== null && shade[i] !== undefined ? ` · ${t('{p}% shaded', { p: Math.round(shade[i]! * 100) })}` : ''}`}
             />
           </group>
         );

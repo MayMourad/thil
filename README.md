@@ -23,6 +23,7 @@ Prototype for the **Tatweer Hackathon 2026 — Al Dhafra Students Track (Environ
 | **Architectural studio** | A detailed model of a hypothetical courtyard: arcaded limestone wings, mashrabiya-pattern windows, date palms and scale figures, on a plinth. Structures are edited directly in 3D: drag to move, pull edge handles to resize, turn the ring to rotate, raise the arrow for height. Placement checks, undo/redo, duplicate, keyboard nudges, six camera views, and an illustrative exploded assembly view. |
 | **Interactive sun** | 3D sun path with hour marks. Drag the sun along its computed trajectory, play the day, jump to school moments or solar noon, and switch between term, summer and winter. |
 | **Comparison & reporting** | Rendered before/after with a draggable divider (one camera, one sun), a gallery of the best distinct candidates evaluated, baseline vs proposal, hourly profile, zone bars, seasonal sweep, candidate scatter with Pareto front; printable A4 assessment; JSON, CSV and PNG exports. |
+| **English and Arabic** | One switch in the top bar turns every page — studio, 3D labels, charts, report, method and guided demo — into right-to-left Arabic and back. The choice is remembered; `?lang=ar` or `?lang=en` in a link sets it. Results are identical in both languages; JSON/CSV exports stay in English. |
 | **Guided demo** | ≈ 105 s walkthrough that drives the real studio, optimiser, comparison and report (pause, back, next, replay, exit restores your scene). |
 
 ## Pages
@@ -93,7 +94,7 @@ public/textures/  CC0 Poly Haven texture maps (WebP)
 
 ## Stack
 
-React 19 · TypeScript · Vite 8 · three.js r188 · React Three Fiber 9 · Drei 10 · Zustand 5 · React Router 7 · Vitest · Playwright. Fonts: Instrument Serif, Manrope, IBM Plex Mono, Noto Naskh Arabic (all SIL OFL, self-hosted via Fontsource).
+React 19 · TypeScript · Vite 8 · three.js r188 · React Three Fiber 9 · Drei 10 · Zustand 5 · React Router 7 · Vitest · Playwright. Fonts: Instrument Serif, Manrope, IBM Plex Mono, IBM Plex Sans Arabic, Noto Naskh Arabic (all SIL OFL, self-hosted via Fontsource).
 
 ## Team
 

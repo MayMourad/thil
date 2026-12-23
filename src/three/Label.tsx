@@ -34,8 +34,8 @@ export function Label({
   const vh = useThree((s) => s.size.height);
   const { tex, aspect } = useMemo(() => {
     const scale = 3;
-    const f1 = `${bold ? 600 : 500} ${26 * scale}px ${mono ? 'IBM Plex Mono, monospace' : 'Manrope Variable, sans-serif'}`;
-    const f2 = `400 ${19 * scale}px IBM Plex Mono, monospace`;
+    const f1 = `${bold ? 600 : 500} ${26 * scale}px ${mono ? 'IBM Plex Mono, IBM Plex Sans Arabic, monospace' : 'Manrope Variable, IBM Plex Sans Arabic, sans-serif'}`;
+    const f2 = `400 ${19 * scale}px IBM Plex Mono, IBM Plex Sans Arabic, monospace`;
     const c = document.createElement('canvas');
     const g = c.getContext('2d')!;
     g.font = f1;

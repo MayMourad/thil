@@ -238,3 +238,44 @@
 .gal-meta { display: grid; gap: 1px; font-size: 11px; color: var(--slate); }
 .gal-meta b { font-size: 13px; color: var(--ink); }
 .eyebrow.pulse { margin-left: 10px; }
+
+/* ------------------------------------------------------------------ Arabic (RTL) */
+.langbtn { font-family: var(--arabic); font-size: 14px; }
+html[lang='en'] .langbtn { font-family: 'IBM Plex Sans Arabic', var(--sans); }
+html[dir='rtl'] body { line-height: 1.75; }
+/* Arabic letters must stay joined: no tracking or forced capitals */
+html[dir='rtl'] .eyebrow,
+html[dir='rtl'] .nav a,
+html[dir='rtl'] .lab,
+html[dir='rtl'] legend { letter-spacing: 0; text-transform: none; }
+html[dir='rtl'] .eyebrow { font-size: 12.5px; }
+html[dir='rtl'] .serif,
+html[dir='rtl'] h1, html[dir='rtl'] h2, html[dir='rtl'] h3 { line-height: 1.35; letter-spacing: 0; }
+html[dir='rtl'] .serif em, html[dir='rtl'] h1 em, html[dir='rtl'] h2 em { font-style: normal; }
+/* time, charts, 3D stages and formulas read left-to-right in both languages */
+html[dir='rtl'] svg, html[dir='rtl'] canvas, html[dir='rtl'] input[type='range'] { direction: ltr; }
+/* the studio keeps its workbench geometry; panels read right-to-left */
+html[dir='rtl'] .studio { direction: ltr; }
+html[dir='rtl'] .studio .rail,
+html[dir='rtl'] .studio .toast,
+html[dir='rtl'] .studio .legend,
+html[dir='rtl'] .studio .hint,
+html[dir='rtl'] .studio .instant,
+html[dir='rtl'] .studio .moments { direction: rtl; }
+html[dir='rtl'] .studio .rail .field input[type='range'] { direction: ltr; }
+/* numeric cells take their direction from their own content (e.g. "6 × 6 m (36 m²)" stays in order) */
+html[dir='rtl'] td.num, html[dir='rtl'] .r-dl dd, html[dir='rtl'] .specs dd, html[dir='rtl'] span.num, html[dir='rtl'] b.num { unicode-bidi: plaintext; }
+html[dir='rtl'] td.num, html[dir='rtl'] .r-dl dd { text-align: right; }
+/* phones: the language switch shrinks to one glyph so the top bar still fits */
+.langbtn .lang-short { display: none; }
+@media (max-width: 520px) {
+  .nav .langbtn { padding-inline: 10px; min-width: 40px; }
+  .nav .langbtn .lang-long { display: none; }
+  .nav .langbtn .lang-short { display: inline; }
+}
+@media (max-width: 420px) {
+  .nav { gap: 8px; padding: 0 10px; }
+  .nav .links { gap: 0; }
+  .nav .links a { padding: 8px 5px; }
+}
+.report-bar { flex-wrap: wrap; row-gap: 8px; }

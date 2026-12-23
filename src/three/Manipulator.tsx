@@ -7,6 +7,7 @@ import { STRUCTURE_LIMITS, localToWorld, worldToLocal } from '../engine/geometry
 import { structureCost } from '../engine/cost';
 import type { Structure } from '../engine/types';
 import { Label } from './Label';
+import { useT } from '../i18n';
 
 /**
  * Direct-manipulation gizmo for the selected (non-existing) structure:
@@ -23,6 +24,7 @@ const OCHRE = '#c28b43';
 const hit = new THREE.Vector3();
 
 export function Manipulator({ st }: { st: Structure }) {
+  const t = useT();
   const { camera } = useThree();
   const drag = useRef<{ kind: Kind; start: Structure; plane: THREE.Plane; dy: number } | null>(null);
   const [active, setActive] = useState<Kind | null>(null);
@@ -176,8 +178,8 @@ export function Manipulator({ st }: { st: Structure }) {
       <Line points={[[0, 0.06, -hl - 0.1], [0, 0.06, -R + 0.4]]} color={INK} lineWidth={1} transparent opacity={0.5} />
       <Dimensions st={st} />
       <Label
-        text={`${st.label ?? st.type}`}
-        sub={`${isScreen ? `${st.width.toFixed(2)} m long` : `${(st.width * st.length).toFixed(1)} m²`} · rot ${st.rotationDeg.toFixed(0)}° · AED ${Math.round(cost).toLocaleString('en-US')}${usi !== null ? ` · USI ${usi.toFixed(1)}${status === 'running' ? '…' : ''}` : ''}`}
+        text={st.label ? t.l(st.label) : t(st.type)}
+        sub={`${isScreen ? t('{w} m long', { w: st.width.toFixed(2) }) : `${(st.width * st.length).toFixed(1)} m²`} · ${t('rot')}\u200E ${st.rotationDeg.toFixed(0)}° · AED ${Math.round(cost).toLocaleString('en-US')}${usi !== null ? ` · USI ${usi.toFixed(1)}${status === 'running' ? '…' : ''}` : ''}`}
         position={[0, h + 2.4, 0]}
         height={1.25}
         px={22}

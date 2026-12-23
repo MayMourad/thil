@@ -2,6 +2,7 @@ import { useMemo } from 'react';
 import { useStore } from '../state/store';
 import { fmtMinutes, solarPosition, sunriseSunset } from '../engine/solar';
 import { DATE_PRESETS } from '../engine/scene';
+import { useT } from '../i18n';
 
 const SEASONS = ['term-hot', 'summer', 'winter'] as const;
 
@@ -9,6 +10,7 @@ const T0 = 5 * 60, T1 = 19 * 60;
 
 /** "Living sunlight": the sun's altitude through the day, the activity schedule and the analysis window on one scrubbable strip. */
 export default function Timeline() {
+  const t = useT();
   const sc = useStore((s) => s.scenario);
   const time = useStore((s) => s.time);
   const setTime = useStore((s) => s.setTime);
@@ -52,8 +54,8 @@ export default function Timeline() {
   const rowH = 5;
 
   return (
-    <div className="timeline">
-      <button className="play" onClick={() => setPlaying(!playing)} aria-label={playing ? 'Pause solar animation' : 'Play solar animation'}>
+    <div className="timeline" dir="ltr">
+      <button className="play" onClick={() => setPlaying(!playing)} aria-label={t(playing ? 'Pause solar animation' : 'Play solar animation')}>
         {playing ? (
           <svg width="14" height="14" viewBox="0 0 14 14"><rect x="2" y="1" width="3.5" height="12" fill="currentColor" /><rect x="8.5" y="1" width="3.5" height="12" fill="currentColor" /></svg>
         ) : (
@@ -69,7 +71,7 @@ export default function Timeline() {
           {weighted.map((z, i) =>
             z.schedule.map((w, k) => (
               <rect key={`${z.id}${k}`} x={x(w.start)} y={top + curveH + 6 + i * (rowH + 2)} width={Math.max(2, x(w.end) - x(w.start))} height={rowH} fill={z.color}>
-                <title>{`${z.name}: ${w.label ?? ''} ${fmtMinutes(w.start)}–${fmtMinutes(w.end)}`}</title>
+                <title>{`${t.l(z.name)}: ${w.label ? t.l(w.label) : ''} ${fmtMinutes(w.start)}–${fmtMinutes(w.end)}`}</title>
               </rect>
             )),
           )}
@@ -91,31 +93,31 @@ export default function Timeline() {
           step={5}
           value={Math.min(T1, Math.max(T0, time))}
           onChange={(e) => setTime(+e.target.value)}
-          aria-label="Local time of day"
-          aria-valuetext={`${fmtMinutes(time)}, sun altitude ${cur.altitudeDeg.toFixed(1)} degrees`}
+          aria-label={t('Local time of day')}
+          aria-valuetext={t('{t}, sun altitude {a} degrees', { t: fmtMinutes(time), a: cur.altitudeDeg.toFixed(1) })}
         />
       </div>
       <div className="readout num">
         <b>{fmtMinutes(time)}</b>
-        <span>alt {cur.altitudeDeg.toFixed(1)}°</span>
-        <span>az {cur.azimuthDeg.toFixed(1)}°</span>
-        <span className="muted">{rise !== null && set !== null ? `↑${fmtMinutes(rise)} ↓${fmtMinutes(set)}` : 'no sunrise'}</span>
+        <span><bdi>{t('alt')}</bdi> {cur.altitudeDeg.toFixed(1)}°</span>
+        <span><bdi>{t('az')}</bdi> {cur.azimuthDeg.toFixed(1)}°</span>
+        <span className="muted">{rise !== null && set !== null ? `↑${fmtMinutes(rise)} ↓${fmtMinutes(set)}` : t('no sunrise')}</span>
       </div>
-      <div className="moments" role="group" aria-label="Jump to a moment">
-        <span className="lab">moments</span>
+      <div className="moments" role="group" aria-label={t('Jump to a moment')}>
+        <span className="lab">{t('moments')}</span>
         {moments.map(([label, m]) => (
-          <button key={label} onClick={() => { setPlaying(false); setTime(m); }} aria-pressed={time === m} title={`${label} at ${fmtMinutes(m)}`}>
-            {label} <span className="num muted">{fmtMinutes(m)}</span>
+          <button key={label} onClick={() => { setPlaying(false); setTime(m); }} aria-pressed={time === m} title={`${t.l(label)} · ${fmtMinutes(m)}`}>
+            {t.l(label)} <span className="num muted">{fmtMinutes(m)}</span>
           </button>
         ))}
-        <button onClick={() => { setPlaying(false); setTime(noon); }} aria-pressed={time === noon}>Solar noon <span className="num muted">{fmtMinutes(noon)}</span></button>
+        <button onClick={() => { setPlaying(false); setTime(noon); }} aria-pressed={time === noon}>{t('Solar noon')} <span className="num muted">{fmtMinutes(noon)}</span></button>
         <span className="gap" />
-        <span className="lab">season</span>
+        <span className="lab">{t('season')}</span>
         {SEASONS.map((id) => {
           const d = DATE_PRESETS.find((x) => x.id === id)!;
           return (
-            <button key={id} onClick={() => patchAnalysis({ date: d.date })} aria-pressed={sc.analysis.date === d.date} title={d.note}>
-              {d.label}
+            <button key={id} onClick={() => patchAnalysis({ date: d.date })} aria-pressed={sc.analysis.date === d.date} title={t(d.note)}>
+              {t(d.label)}
             </button>
           );
         })}

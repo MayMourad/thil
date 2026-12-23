@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { footprint } from '../engine/geometry';
 import { paintShadeField } from './shadeRamp';
 import type { Scenario } from '../engine/types';
+import { useT } from '../i18n';
 
 export interface MapGrid { x0: number; z0: number; nx: number; nz: number; cell: number }
 
@@ -29,6 +30,8 @@ export default function ShadeMap({
   className?: string;
 }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const t = useT();
+  const lang = t.lang;
   const site = scenario.site;
   const margin = 7; // metres of context around the courtyard
   const wM = site.maxX - site.minX + margin * 2;
@@ -71,12 +74,13 @@ export default function ShadeMap({
         g.setLineDash(z.priority === 0 ? [4, 3] : []);
         g.strokeRect(X(z.minX), Z(z.minZ), (z.maxX - z.minX) * s, (z.maxZ - z.minZ) * s);
         g.setLineDash([]);
-        g.font = '600 10px Manrope Variable, sans-serif';
-        const tw = g.measureText(z.name).width;
+        g.font = '600 10px Manrope Variable, IBM Plex Sans Arabic, sans-serif';
+        const name = t.l(z.name);
+        const tw = g.measureText(name).width;
         g.fillStyle = 'rgba(252,250,245,.9)';
         g.fillRect(X(z.minX) + 1, Z(z.minZ) + 1, tw + 8, 15);
         g.fillStyle = '#242b29';
-        g.fillText(z.name, X(z.minX) + 5, Z(z.minZ) + 12);
+        g.fillText(name, X(z.minX) + 5, Z(z.minZ) + 12);
       }
     if (showStructures)
       for (const st of scenario.structures) {
@@ -97,11 +101,12 @@ export default function ShadeMap({
     const bar = 10 * s;
     g.fillRect(12, height - 14, bar, 2);
     g.fillText('10 m', 12 + bar + 6, height - 9);
-  }, [values, grid, scenario, width, height, wM, site, showZones, showStructures]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [values, grid, scenario, width, height, wM, site, showZones, showStructures, lang]);
 
   return (
     <figure className={`shademap ${className ?? ''}`} style={{ width }}>
-      <canvas ref={ref} style={{ width, height }} role="img" aria-label={label ?? 'Plan view shade map'} />
+      <canvas ref={ref} style={{ width, height }} role="img" aria-label={label ?? t('Plan view shade map')} />
       {label && <figcaption className="eyebrow">{label}</figcaption>}
     </figure>
   );

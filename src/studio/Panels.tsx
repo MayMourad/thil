@@ -6,15 +6,20 @@ import { fmtMinutes, parseHHMM, parseISODate } from '../engine/solar';
 import { STRUCTURE_LIMITS, footprint, placementIssue, validateStructure } from '../engine/geometry';
 import { fmtAED, interventionCost, structureCost } from '../engine/cost';
 import type { Scenario, Structure, StructureType } from '../engine/types';
+import { useT } from '../i18n';
+
+/** Keeps a number, sign and unit in left-to-right order inside Arabic text. */
+const N = ({ children }: { children: ReactNode }) => <bdi dir="ltr">{children}</bdi>;
 
 const TYPE_LABEL: Record<StructureType, string> = { canopy: 'Flat canopy', pergola: 'Solid-roof pergola', screen: 'Vertical screen' };
 
 export function Section({ title, kicker, children, id }: { title: string; kicker?: string; children: ReactNode; id?: string }) {
+  const t = useT();
   return (
     <section className="psec" id={id}>
       <header>
-        {kicker && <span className="eyebrow">{kicker}</span>}
-        <h3>{title}</h3>
+        {kicker && <span className="eyebrow">{t(kicker)}</span>}
+        <h3>{t.l(title)}</h3>
       </header>
       {children}
     </section>
@@ -22,11 +27,12 @@ export function Section({ title, kicker, children, id }: { title: string; kicker
 }
 
 function Num({ label, value, onChange, step = 0.5, min, max, unit }: { label: string; value: number; onChange: (v: number) => void; step?: number; min?: number; max?: number; unit?: string }) {
+  const t = useT();
   return (
     <label className="field">
       <span className="lab">
-        {label}
-        <span className="num">{unit}</span>
+        {t(label)}
+        <span className="num">{unit && t(unit)}</span>
       </span>
       <input type="number" value={Number.isFinite(value) ? value : ''} step={step} min={min} max={max} onChange={(e) => onChange(parseFloat(e.target.value))} />
     </label>
@@ -34,15 +40,16 @@ function Num({ label, value, onChange, step = 0.5, min, max, unit }: { label: st
 }
 
 function Slider({ label, value, onChange, min, max, step, unit }: { label: string; value: number; onChange: (v: number) => void; min: number; max: number; step: number; unit: string }) {
+  const t = useT();
   return (
     <label className="field slider">
       <span className="lab">
-        {label}
+        {t(label)}
         <span className="num ink">
-          {value.toFixed(step < 1 ? 2 : 0)} {unit}
+          {value.toFixed(step < 1 ? 2 : 0)} {unit && t(unit)}
         </span>
       </span>
-      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(parseFloat(e.target.value))} aria-label={`${label} (${unit})`} />
+      <input type="range" min={min} max={max} step={step} value={value} onChange={(e) => onChange(parseFloat(e.target.value))} aria-label={`${t(label)} (${unit && t(unit)})`} />
     </label>
   );
 }
@@ -57,12 +64,13 @@ export function SitePanel() {
   const dateOk = parseISODate(dateDraft) !== null;
   const loc = sc.location;
   const locErr = !(loc.latitude >= -90 && loc.latitude <= 90) || !(loc.longitude >= -180 && loc.longitude <= 180);
+  const t = useT();
 
   return (
     <>
       <Section title="Location">
         <label className="field">
-          <span className="lab">Preset</span>
+          <span className="lab">{t('Preset')}</span>
           <select
             value={LOCATION_PRESETS.find((p) => p.latitude === loc.latitude && p.longitude === loc.longitude)?.label ?? 'custom'}
             onChange={(e) => {
@@ -71,9 +79,9 @@ export function SitePanel() {
             }}
           >
             {LOCATION_PRESETS.map((p) => (
-              <option key={p.label}>{p.label}</option>
+              <option key={p.label} value={p.label}>{t(p.label)}</option>
             ))}
-            <option value="custom">Custom coordinates</option>
+            <option value="custom">{t('Custom coordinates')}</option>
           </select>
         </label>
         <div className="row3">
@@ -81,28 +89,28 @@ export function SitePanel() {
           <Num label="Lon" unit="°E" step={0.01} value={loc.longitude} onChange={(v) => patchLocation({ longitude: v, label: 'Custom coordinates' })} />
           <Num label="UTC" unit="h" step={0.5} value={loc.utcOffsetHours} onChange={(v) => patchLocation({ utcOffsetHours: v })} />
         </div>
-        {locErr && <p className="err">Latitude must be −90…90 and longitude −180…180.</p>}
-        <p className="note">Courtyard geometry is a representative hypothetical model, not a survey of any named school.</p>
+        {locErr && <p className="err">{t('Latitude must be −90…90 and longitude −180…180.')}</p>}
+        <p className="note">{t('Courtyard geometry is a representative hypothetical model, not a survey of any named school.')}</p>
       </Section>
 
       <Section title="Date & period">
-        <div className="chips" role="group" aria-label="Seasonal presets">
+        <div className="chips" role="group" aria-label={t('Seasonal presets')}>
           {DATE_PRESETS.map((p) => (
             <button
               key={p.id}
               className={`chip ${sc.analysis.date === p.date ? 'on' : ''}`}
-              title={p.note}
+              title={t(p.note)}
               onClick={() => {
                 setDateDraft(p.date);
                 patchAnalysis({ date: p.date });
               }}
             >
-              {p.label}
+              {t(p.label)}
             </button>
           ))}
         </div>
         <label className="field">
-          <span className="lab">Analysis date</span>
+          <span className="lab">{t('Analysis date')}</span>
           <input
             type="date"
             value={dateDraft}
@@ -112,32 +120,32 @@ export function SitePanel() {
             }}
           />
         </label>
-        {!dateOk && <p className="err">Enter a valid calendar date.</p>}
+        {!dateOk && <p className="err">{t('Enter a valid calendar date.')}</p>}
         <div className="row2">
           <label className="field">
-            <span className="lab">From</span>
+            <span className="lab">{t('From')}</span>
             <input type="time" value={fmtMinutes(sc.analysis.startMin)} onChange={(e) => { const m = parseHHMM(e.target.value); if (m !== null && m < sc.analysis.endMin) patchAnalysis({ startMin: m }); }} />
           </label>
           <label className="field">
-            <span className="lab">To</span>
+            <span className="lab">{t('To')}</span>
             <input type="time" value={fmtMinutes(sc.analysis.endMin)} onChange={(e) => { const m = parseHHMM(e.target.value); if (m !== null && m > sc.analysis.startMin) patchAnalysis({ endMin: m }); }} />
           </label>
         </div>
         <div className="row2">
           <label className="field">
-            <span className="lab">Time step</span>
+            <span className="lab">{t('Time step')}</span>
             <select value={sc.analysis.stepMin} onChange={(e) => patchAnalysis({ stepMin: +e.target.value })}>
-              <option value={5}>5 min</option>
-              <option value={10}>10 min</option>
-              <option value={15}>15 min</option>
+              <option value={5}>{t('{n} min', { n: 5 })}</option>
+              <option value={10}>{t('{n} min', { n: 10 })}</option>
+              <option value={15}>{t('{n} min', { n: 15 })}</option>
             </select>
           </label>
           <label className="field">
-            <span className="lab">Grid resolution</span>
+            <span className="lab">{t('Grid resolution')}</span>
             <select value={sc.analysis.cell} onChange={(e) => patchAnalysis({ cell: +e.target.value })}>
-              <option value={1}>1.0 m (standard)</option>
-              <option value={0.5}>0.5 m (high)</option>
-              <option value={0.25}>0.25 m (very high)</option>
+              <option value={1}>{t('1.0 m (standard)')}</option>
+              <option value={0.5}>{t('0.5 m (high)')}</option>
+              <option value={0.25}>{t('0.25 m (very high)')}</option>
             </select>
           </label>
         </div>
@@ -155,11 +163,12 @@ function CostAssumptionsEditor() {
   const sc = useStore((s) => s.scenario);
   const patch = useStore((s) => s.patchScenario);
   const [open, setOpen] = useState(false);
+  const t = useT();
   const c = sc.cost;
   return (
     <div className="disclose">
       <button className="linkbtn" onClick={() => setOpen(!open)} aria-expanded={open}>
-        {open ? '−' : '+'} Cost assumptions (illustrative, editable)
+        {open ? '−' : '+'} {t('Cost assumptions (illustrative, editable)')}
       </button>
       {open && (
         <div className="grid2">
@@ -169,7 +178,7 @@ function CostAssumptionsEditor() {
           <Num label="Fixed / structure" unit="AED" step={500} value={c.fixedPerStructure} onChange={(v) => patch({ cost: { ...c, fixedPerStructure: v } })} />
           <Num label="Per post" unit="AED" step={100} value={c.perPost} onChange={(v) => patch({ cost: { ...c, perPost: v } })} />
           <Num label="Height factor" unit="/m >3 m" step={0.01} value={c.heightFactorPerM} onChange={(v) => patch({ cost: { ...c, heightFactorPerM: v } })} />
-          <p className="note span2">Planning assumptions for comparing options — not contractor quotations.</p>
+          <p className="note span2">{t('Planning assumptions for comparing options — not contractor quotations.')}</p>
         </div>
       )}
     </div>
@@ -220,18 +229,19 @@ function TypeGlyph({ type }: { type: StructureType }) {
 
 function Catalogue({ onPlace }: { onPlace: (t: StructureType) => void }) {
   const cost = useStore((s) => s.scenario.cost);
+  const t = useT();
   return (
-    <div className="catalogue" role="list" aria-label="Intervention catalogue">
+    <div className="catalogue" role="list" aria-label={t('Intervention catalogue')}>
       {CATALOGUE.map((c) => (
         <div className="cat" role="listitem" key={c.type}>
           <TypeGlyph type={c.type} />
           <div className="cat-body">
-            <b>{c.name}</b>
-            <span className="num muted">{c.dims} · ≈ {fmtAED(structureCost(c.proto, cost).total)}</span>
-            <p>{c.note}</p>
+            <b>{t(c.name)}</b>
+            <span className="num muted">{t(c.dims)} · ≈ {fmtAED(structureCost(c.proto, cost).total)}</span>
+            <p>{t(c.note)}</p>
           </div>
-          <button className="btn sm ghost" onClick={() => onPlace(c.type)} data-testid={`add-${c.type}`} aria-label={`Place ${c.name.toLowerCase()}`}>
-            Place
+          <button className="btn sm ghost" onClick={() => onPlace(c.type)} data-testid={`add-${c.type}`} aria-label={`${t('Place')} ${t(c.name)}`}>
+            {t('Place')}
           </button>
         </div>
       ))}
@@ -247,6 +257,7 @@ export function DesignPanel() {
   const reset = useStore((s) => s.resetScene);
   const total = interventionCost(sc.structures, sc.cost);
   const sel = sc.structures.find((s) => s.id === selectedId) ?? null;
+  const t = useT();
 
   return (
     <>
@@ -257,8 +268,8 @@ export function DesignPanel() {
             <li key={st.id}>
               <button className={`sitem ${st.id === selectedId ? 'on' : ''}`} onClick={() => select(st.id)}>
                 <span>
-                  {st.label ?? st.id}
-                  {st.existing && <em> existing</em>}
+                  {st.label ? t.l(st.label) : st.id}
+                  {st.existing && <em> {t('existing')}</em>}
                 </span>
                 <span className="num muted">
                   {st.width}×{st.type === 'screen' ? `${st.height}h` : st.length} m
@@ -268,16 +279,16 @@ export function DesignPanel() {
           ))}
         </ul>
         <div className="costline">
-          <span>Proposed intervention cost</span>
+          <span>{t('Proposed intervention cost')}</span>
           <b className="num">{fmtAED(total)}</b>
         </div>
-        <div className={`budgetbar ${total > sc.budget ? 'over' : ''}`} aria-label={`Budget used ${Math.round((total / Math.max(1, sc.budget)) * 100)} percent`}>
+        <div className={`budgetbar ${total > sc.budget ? 'over' : ''}`} aria-label={t('Budget used {p} percent', { p: Math.round((total / Math.max(1, sc.budget)) * 100) })}>
           <i style={{ width: `${Math.min(100, (total / Math.max(1, sc.budget)) * 100)}%` }} />
         </div>
         <p className="note">
-          {total > sc.budget ? 'Over budget. ' : ''}Budget {fmtAED(sc.budget)} · existing structures are not costed.
+          {total > sc.budget ? t('Over budget. ') : ''}{t('Budget {b} · existing structures are not costed.', { b: fmtAED(sc.budget) })}
         </p>
-        <button className="linkbtn" onClick={reset}>Reset scene to the representative baseline</button>
+        <button className="linkbtn" onClick={reset}>{t('Reset scene to the representative baseline')}</button>
       </Section>
       {sel && <Inspector st={sel} />}
     </>
@@ -295,8 +306,9 @@ function Inspector({ st }: { st: Structure }) {
   const cost = structureCost(st, sc.cost);
   const p = (k: keyof Structure) => (v: number) => update(st.id, { [k]: v } as Partial<Structure>);
   const fp = footprint(st);
+  const t = useT();
   return (
-    <Section title={st.label ?? 'Structure'} kicker={`Inspector · ${TYPE_LABEL[st.type]}`}>
+    <Section title={st.label ?? 'Structure'} kicker={`${t('Inspector')} · ${t(TYPE_LABEL[st.type])}`}>
       <div className="grid2">
         <Slider label="East ↔ West  x" unit="m" min={sc.site.minX} max={sc.site.maxX} step={0.25} value={st.cx} onChange={p('cx')} />
         <Slider label="North ↔ South  z" unit="m" min={sc.site.minZ} max={sc.site.maxZ} step={0.25} value={st.cz} onChange={p('cz')} />
@@ -310,17 +322,17 @@ function Inspector({ st }: { st: Structure }) {
         <Slider label="Rotation" unit="°" min={0} max={179} step={1} value={st.rotationDeg} onChange={p('rotationDeg')} />
       </div>
       <dl className="specs num">
-        <div><dt>Footprint</dt><dd>{st.type === 'screen' ? `${st.width.toFixed(1)} m × ${(st.height - (st.base ?? 0)).toFixed(1)} m face` : `${(st.width * st.length).toFixed(1)} m²`}</dd></div>
-        <div><dt>Posts</dt><dd>{cost.posts}</dd></div>
-        <div><dt>Est. cost</dt><dd>{st.existing ? 'existing — not costed' : fmtAED(cost.total)}</dd></div>
-        <div><dt>Corners</dt><dd title={fp.map(([x, z]) => `(${x.toFixed(1)}, ${z.toFixed(1)})`).join(' ')}>{fp.length} · hover</dd></div>
+        <div><dt>{t('Footprint')}</dt><dd>{st.type === 'screen' ? t('{w} m × {h} m face', { w: st.width.toFixed(1), h: (st.height - (st.base ?? 0)).toFixed(1) }) : `${(st.width * st.length).toFixed(1)} m²`}</dd></div>
+        <div><dt>{t('Posts')}</dt><dd>{cost.posts}</dd></div>
+        <div><dt>{t('Est. cost')}</dt><dd>{st.existing ? t('existing — not costed') : fmtAED(cost.total)}</dd></div>
+        <div><dt>{t('Corners')}</dt><dd title={fp.map(([x, z]) => `(${x.toFixed(1)}, ${z.toFixed(1)})`).join(' ')}>{fp.length} · {t('hover')}</dd></div>
       </dl>
-      {errs.length > 0 && <p className="err">{errs.join(' · ')} — excluded from analysis until fixed.</p>}
-      {!errs.length && issue && <p className="warn">Placement check: {issue.replace(/-/g, ' ')}.</p>}
-      <p className="note">In the scene: drag the structure to move it, the white handles to resize, the ring knob to rotate and the arrow to set height. Shift gives finer steps; placements that leave the courtyard or overlap a building or structure are refused. Posts are drawn for realism; the analysis models the opaque roof or panel only.</p>
+      {errs.length > 0 && <p className="err">{errs.join(' · ')} — {t('excluded from analysis until fixed.')}</p>}
+      {!errs.length && issue && <p className="warn">{t('Placement check: {r}.', { r: t(issue.replace(/-/g, ' ')) })}</p>}
+      <p className="note">{t('In the scene: drag the structure to move it, the white handles to resize, the ring knob to rotate and the arrow to set height. Shift gives finer steps; placements that leave the courtyard or overlap a building or structure are refused. Posts are drawn for realism; the analysis models the opaque roof or panel only.')}</p>
       <div className="addrow">
-        <button className="btn sm ghost" onClick={() => useStore.getState().duplicateStructure(st.id)} disabled={st.existing}>Duplicate</button>
-        <button className="btn sm ghost danger" onClick={() => remove(st.id)}>Remove structure</button>
+        <button className="btn sm ghost" onClick={() => useStore.getState().duplicateStructure(st.id)} disabled={st.existing}>{t('Duplicate')}</button>
+        <button className="btn sm ghost danger" onClick={() => remove(st.id)}>{t('Remove structure')}</button>
       </div>
     </Section>
   );
@@ -330,31 +342,32 @@ function Inspector({ st }: { st: Structure }) {
 export function ActivityPanel() {
   const sc = useStore((s) => s.scenario);
   const updateZone = useStore((s) => s.updateZone);
+  const t = useT();
   return (
     <Section title="Activity priorities" kicker="Who uses which space, when">
       <p className="note">
-        Weights express <b>your</b> priorities for each zone while it is in use. Schedules are illustrative and editable — not observed occupancy.
+        {t('Weights express your priorities for each zone while it is in use. Schedules are illustrative and editable — not observed occupancy.')}
       </p>
       {sc.zones.map((z) => (
         <div key={z.id} className="zone">
           <div className="zhead">
             <i style={{ background: z.color }} />
-            <b>{z.name}</b>
+            <b>{t.l(z.name)}</b>
             <span className="num muted">{(z.maxX - z.minX) * (z.maxZ - z.minZ)} m²</span>
           </div>
           <Slider label="Priority weight" unit="" min={0} max={5} step={1} value={z.priority} onChange={(v) => updateZone(z.id, { priority: v })} />
           <div className="sched">
             {z.schedule.map((w, k) => (
               <div key={k} className="win">
-                <input type="time" aria-label={`${z.name} window ${k + 1} start`} value={fmtMinutes(w.start)} onChange={(e) => { const m = parseHHMM(e.target.value); if (m !== null && m < w.end) updateZone(z.id, { schedule: z.schedule.map((x, i) => (i === k ? { ...x, start: m } : x)) }); }} />
+                <input type="time" aria-label={t('{z} window {k} start', { z: t.l(z.name), k: k + 1 })} value={fmtMinutes(w.start)} onChange={(e) => { const m = parseHHMM(e.target.value); if (m !== null && m < w.end) updateZone(z.id, { schedule: z.schedule.map((x, i) => (i === k ? { ...x, start: m } : x)) }); }} />
                 <span>–</span>
-                <input type="time" aria-label={`${z.name} window ${k + 1} end`} value={fmtMinutes(w.end)} onChange={(e) => { const m = parseHHMM(e.target.value); if (m !== null && m > w.start) updateZone(z.id, { schedule: z.schedule.map((x, i) => (i === k ? { ...x, end: m } : x)) }); }} />
-                <span className="muted wl">{w.label}</span>
-                <button className="x" aria-label="Remove window" onClick={() => updateZone(z.id, { schedule: z.schedule.filter((_, i) => i !== k) })}>×</button>
+                <input type="time" aria-label={t('{z} window {k} end', { z: t.l(z.name), k: k + 1 })} value={fmtMinutes(w.end)} onChange={(e) => { const m = parseHHMM(e.target.value); if (m !== null && m > w.start) updateZone(z.id, { schedule: z.schedule.map((x, i) => (i === k ? { ...x, end: m } : x)) }); }} />
+                <span className="muted wl">{w.label ? t.l(w.label) : ''}</span>
+                <button className="x" aria-label={t('Remove window')} onClick={() => updateZone(z.id, { schedule: z.schedule.filter((_, i) => i !== k) })}>×</button>
               </div>
             ))}
             <button className="linkbtn" onClick={() => updateZone(z.id, { schedule: [...z.schedule, { start: 10 * 60, end: 10 * 60 + 30, label: 'Custom' }] })}>
-              + add use window
+              {t('+ add use window')}
             </button>
           </div>
         </div>
@@ -376,6 +389,7 @@ export function OptimisePanel() {
   const r = opt.result;
   const weighted = sc.zones.filter((z) => z.priority > 0);
   const applied = r?.added.length ? sc.structures.some((s) => s.label?.startsWith('Recommended')) : false;
+  const t = useT();
 
   return (
     <Section title="Find the best shade for the budget">
@@ -384,64 +398,64 @@ export function OptimisePanel() {
         <Slider label="Max new structures" unit="" min={1} max={3} step={1} value={cfg.maxStructures} onChange={(v) => setCfg({ maxStructures: v })} />
       </div>
       <fieldset className="checks">
-        <legend className="eyebrow">Eligible types</legend>
-        {(['canopy', 'pergola', 'screen'] as StructureType[]).map((t) => (
-          <label key={t}>
-            <input type="checkbox" checked={cfg.types.includes(t)} onChange={(e) => setCfg({ types: e.target.checked ? [...cfg.types, t] : cfg.types.filter((x) => x !== t) })} />
-            {TYPE_LABEL[t]}
+        <legend className="eyebrow">{t('Eligible types')}</legend>
+        {(['canopy', 'pergola', 'screen'] as StructureType[]).map((ty) => (
+          <label key={ty}>
+            <input type="checkbox" checked={cfg.types.includes(ty)} onChange={(e) => setCfg({ types: e.target.checked ? [...cfg.types, ty] : cfg.types.filter((x) => x !== ty) })} />
+            {t(TYPE_LABEL[ty])}
           </label>
         ))}
       </fieldset>
       <fieldset className="checks">
-        <legend className="eyebrow">Zones in the objective</legend>
+        <legend className="eyebrow">{t('Zones in the objective')}</legend>
         {weighted.map((z) => (
           <label key={z.id}>
             <input type="checkbox" checked={cfg.zoneIds.includes(z.id)} onChange={(e) => setCfg({ zoneIds: e.target.checked ? [...cfg.zoneIds, z.id] : cfg.zoneIds.filter((x) => x !== z.id) })} />
-            {z.name} <span className="muted">(w {z.priority})</span>
+            {t.l(z.name)} <span className="muted">(w {z.priority})</span>
           </label>
         ))}
       </fieldset>
       <div className="row2">
         <label className="field">
-          <span className="lab">Search grid</span>
+          <span className="lab">{t('Search grid')}</span>
           <select value={cfg.coarseStep} onChange={(e) => setCfg({ coarseStep: +e.target.value })}>
-            <option value={3}>3 m (fast)</option>
-            <option value={2}>2 m (standard)</option>
-            <option value={1.5}>1.5 m (thorough)</option>
+            <option value={3}>{t('3 m (fast)')}</option>
+            <option value={2}>{t('2 m (standard)')}</option>
+            <option value={1.5}>{t('1.5 m (thorough)')}</option>
           </select>
         </label>
         <label className="field">
-          <span className="lab">Placement boundary</span>
+          <span className="lab">{t('Placement boundary')}</span>
           <select value="courtyard" disabled>
-            <option value="courtyard">Courtyard, 0.5 m from walls</option>
+            <option value="courtyard">{t('Courtyard, 0.5 m from walls')}</option>
           </select>
         </label>
       </div>
       <button className="btn primary wide" disabled={opt.status === 'running' || !cfg.types.length || !cfg.zoneIds.length} onClick={() => run()} data-testid="run-opt">
-        {opt.status === 'running' ? `Evaluating candidates… ${Math.round(opt.progress * 100)}%` : 'Run candidate search'}
+        {opt.status === 'running' ? t('Evaluating candidates… {p}%', { p: Math.round(opt.progress * 100) }) : t('Run candidate search')}
         <span className="arrow">→</span>
       </button>
       {opt.status === 'running' && (
         <div className="progress"><i style={{ width: `${opt.progress * 100}%` }} /></div>
       )}
-      {opt.status === 'error' && <p className="err">{opt.error}</p>}
+      {opt.status === 'error' && <p className="err">{opt.error && t(opt.error)}</p>}
       {r && opt.status !== 'running' && <OptResult />}
       {r && r.feasible && (
         <div className="row2 gap">
           <button className="btn ochre" onClick={apply} disabled={applied} data-testid="apply-opt">
-            {applied ? 'Applied to studio' : 'Apply to studio'}
+            {t(applied ? 'Applied to studio' : 'Apply to studio')}
           </button>
           <button
             className="btn ghost"
             onClick={() => saveComparison()}
             disabled={!applied}
           >
-            Save for comparison
+            {t('Save for comparison')}
           </button>
         </div>
       )}
       {r && opt.status !== 'running' && r.gallery?.length > 0 && <CandidateGallery />}
-      {r && <Link to="/results" className="linkbtn">Open scenario comparison →</Link>}
+      {r && <Link to="/results" className="linkbtn">{t('Open scenario comparison →')}</Link>}
     </Section>
   );
 }
@@ -472,22 +486,23 @@ function CandidateGallery() {
   const r = useStore((s) => s.opt.result)!;
   const sc = useStore((s) => s.scenario);
   const budget = sc.budget;
+  const t = useT();
   return (
     <div className="gallery">
-      <h4>Best distinct candidates evaluated</h4>
-      <p className="note">Top result of each size, height and orientation family in the first search round, exactly as scored by the engine. Place one to try it in the scene.</p>
+      <h4>{t('Best distinct candidates evaluated')}</h4>
+      <p className="note">{t('Top result of each size, height and orientation family in the first search round, exactly as scored by the engine. Place one to try it in the scene.')}</p>
       <ol className="gal">
         {r.gallery.map((c, i) => (
           <li key={c.st.id} className={i === 0 ? 'best' : ''}>
             <PlanThumb sc={sc} st={c.st} />
             <div className="gal-meta num">
               <b>USI {c.usi.toFixed(1)}</b>
-              <span>+{c.gain.toFixed(1)} pts</span>
-              <span>{fmtAED(c.cost)}{c.cost > budget ? ' · over budget' : ''}</span>
-              <span className="muted">{c.st.width}×{c.st.length} m {c.st.type}</span>
-              <span className="muted">h {c.st.height} m · {c.st.rotationDeg}°</span>
+              <span><N>+{c.gain.toFixed(1)}</N> {t('pts')}</span>
+              <span>{fmtAED(c.cost)}{c.cost > budget ? ` · ${t('over budget')}` : ''}</span>
+              <span className="muted"><N>{c.st.width}×{c.st.length} m</N> {t(c.st.type)}</span>
+              <span className="muted"><N>h {c.st.height} m · {c.st.rotationDeg}°</N></span>
             </div>
-            <button className="btn sm ghost" onClick={() => useStore.getState().placeCandidate(c.st)} aria-label={`Place candidate ${i + 1}`}>Place</button>
+            <button className="btn sm ghost" onClick={() => useStore.getState().placeCandidate(c.st)} aria-label={t('Place candidate {n}', { n: i + 1 })}>{t('Place')}</button>
           </li>
         ))}
       </ol>
@@ -498,43 +513,44 @@ function CandidateGallery() {
 function OptResult() {
   const r = useStore((s) => s.opt.result)!;
   const rejected = Object.entries(r.rejected).filter(([, n]) => n > 0);
+  const t = useT();
   return (
     <div className="optres" data-testid="opt-result">
       <div className="delta">
         <div>
-          <span className="eyebrow">Baseline USI</span>
+          <span className="eyebrow">{t('Baseline USI')}</span>
           <b className="num">{r.baselineUsi?.toFixed(1) ?? '—'}</b>
         </div>
         <span className="arr">→</span>
         <div>
-          <span className="eyebrow">Best found</span>
+          <span className="eyebrow">{t('Best found')}</span>
           <b className="num ochre">{r.proposedUsi?.toFixed(1) ?? '—'}</b>
         </div>
         <div>
-          <span className="eyebrow">Gain</span>
-          <b className="num">{r.baselineUsi !== null && r.proposedUsi !== null ? `+${(r.proposedUsi - r.baselineUsi).toFixed(1)} pts` : '—'}</b>
+          <span className="eyebrow">{t('Gain')}</span>
+          <b className="num">{r.baselineUsi !== null && r.proposedUsi !== null ? <><N>+{(r.proposedUsi - r.baselineUsi).toFixed(1)}</N> {t('pts')}</> : '—'}</b>
         </div>
       </div>
-      <p className={r.feasible ? 'note' : 'warn'}>{r.message}</p>
+      <p className={r.feasible ? 'note' : 'warn'}>{t(r.message, { n: r.added.length })}</p>
       {r.added.map((s, i) => (
         <p key={i} className="note num">
-          {i + 1}. {s.type} {s.width}×{s.length} m · h {s.height} m · rot {s.rotationDeg}° · at ({s.cx}, {s.cz}) · {fmtAED(r.rounds[i]?.bestCost ?? 0)}
+          {i + 1}. {t(s.type)} <N>{s.width}×{s.length} m</N> · <N>h {s.height} m</N> · {t('rot')} <N>{s.rotationDeg}°</N> · {t('at')} <N>({s.cx}, {s.cz})</N> · <N>{fmtAED(r.rounds[i]?.bestCost ?? 0)}</N>
         </p>
       ))}
       <dl className="specs num">
-        <div><dt>Candidates generated</dt><dd>{r.generated.toLocaleString()}</dd></div>
-        <div><dt>Feasible &amp; evaluated</dt><dd>{r.evaluated.toLocaleString()}</dd></div>
+        <div><dt>{t('Candidates generated')}</dt><dd>{r.generated.toLocaleString('en-US')}</dd></div>
+        <div><dt>{t('Feasible & evaluated')}</dt><dd>{r.evaluated.toLocaleString('en-US')}</dd></div>
         {rejected.map(([k, n]) => (
-          <div key={k}><dt>Rejected · {k.replace(/-/g, ' ')}</dt><dd>{n.toLocaleString()}</dd></div>
+          <div key={k}><dt>{t('Rejected')} · {t(k.replace(/-/g, ' '))}</dt><dd>{n.toLocaleString('en-US')}</dd></div>
         ))}
-        <div><dt>Estimated cost</dt><dd>{fmtAED(r.totalCost)}</dd></div>
-        <div><dt>Re-verified USI</dt><dd>{r.verifiedUsi?.toFixed(3) ?? '—'}</dd></div>
+        <div><dt>{t('Estimated cost')}</dt><dd>{fmtAED(r.totalCost)}</dd></div>
+        <div><dt>{t('Re-verified USI')}</dt><dd>{r.verifiedUsi?.toFixed(3) ?? '—'}</dd></div>
         {r.pairSearch && (
-          <div><dt>Pairs checked</dt><dd>{r.pairSearch.pairsEvaluated.toLocaleString()} · {r.pairSearch.improvedOnGreedy ? 'better pair used' : 'greedy confirmed'}</dd></div>
+          <div><dt>{t('Pairs checked')}</dt><dd>{r.pairSearch.pairsEvaluated.toLocaleString('en-US')} · {t(r.pairSearch.improvedOnGreedy ? 'better pair used' : 'greedy confirmed')}</dd></div>
         )}
-        <div><dt>Search time</dt><dd>{(r.durationMs / 1000).toFixed(1)} s</dd></div>
+        <div><dt>{t('Search time')}</dt><dd>{(r.durationMs / 1000).toFixed(1)} {t('s')}</dd></div>
       </dl>
-      <p className="note">Deterministic bounded greedy search, then an exact check of every feasible pair among the strongest candidates: best design found within the tested grid, not a guaranteed global optimum.</p>
+      <p className="note">{t('Deterministic bounded greedy search, then an exact check of every feasible pair among the strongest candidates: best design found within the tested grid, not a guaranteed global optimum.')}</p>
     </div>
   );
 }
@@ -546,33 +562,34 @@ export function MetricsPanel() {
   const r = a.result;
   const cost = interventionCost(sc.structures, sc.cost);
   const sorted = useMemo(() => (r ? r.zones : []), [r]);
+  const t = useT();
   return (
     <div className="metrics" aria-live="polite">
       <div className="m-head">
-        <span className="eyebrow">Period result · {fmtMinutes(sc.analysis.startMin)}–{fmtMinutes(sc.analysis.endMin)}</span>
-        {a.status === 'running' && <span className="eyebrow pulse">computing…</span>}
+        <span className="eyebrow">{t('Period result')} · <bdi dir="ltr">{fmtMinutes(sc.analysis.startMin)}–{fmtMinutes(sc.analysis.endMin)}</bdi></span>
+        {a.status === 'running' && <span className="eyebrow pulse">{t('computing…')}</span>}
       </div>
       <div className="m-pair">
         <div className="m-big">
-          <span className="eyebrow">Useful Shade Index</span>
-          <b className="num" data-testid="usi">{r ? (r.overall.usi === null ? 'n/a' : r.overall.usi.toFixed(1)) : '—'}</b>
-          <span className="cap">activity-weighted</span>
+          <span className="eyebrow">{t('Useful Shade Index')}</span>
+          <b className="num" data-testid="usi">{r ? (r.overall.usi === null ? t('n/a') : r.overall.usi.toFixed(1)) : '—'}</b>
+          <span className="cap">{t('activity-weighted')}</span>
         </div>
         <div className="m-big alt">
-          <span className="eyebrow">Overall coverage</span>
+          <span className="eyebrow">{t('Overall coverage')}</span>
           <b className="num">{r ? `${(r.overall.coverage * 100).toFixed(1)}%` : '—'}</b>
-          <span className="cap">all ground, unweighted</span>
+          <span className="cap">{t('all ground, unweighted')}</span>
         </div>
       </div>
       {r && (
         <table className="ztable num">
           <thead>
-            <tr><th>Zone</th><th>w</th><th>shade</th><th>USI</th></tr>
+            <tr><th>{t('Zone')}</th><th>w</th><th>{t('shade')}</th><th>USI</th></tr>
           </thead>
           <tbody>
             {sorted.map((z) => (
               <tr key={z.id}>
-                <td>{z.name}</td>
+                <td>{t.l(z.name)}</td>
                 <td>{z.priority}</td>
                 <td>{(z.shadeFraction * 100).toFixed(0)}%</td>
                 <td>{z.usi === null ? '—' : z.usi.toFixed(0)}</td>
@@ -583,10 +600,10 @@ export function MetricsPanel() {
       )}
       <div className="m-foot num">
         <span>{fmtAED(cost)}</span>
-        <span>{r ? `${r.overall.shadedAreaAvg.toFixed(0)} m² avg shade` : ''}</span>
-        <span>{r ? `${r.cell} m grid` : ''}</span>
+        <span>{r ? t('{a} m² avg shade', { a: r.overall.shadedAreaAvg.toFixed(0) }) : ''}</span>
+        <span>{r ? t('{c} m grid', { c: r.cell }) : ''}</span>
       </div>
-      {r?.warnings.map((w) => <p key={w} className="warn">{w}</p>)}
+      {r?.warnings.map((w) => <p key={w} className="warn">{t(w)}</p>)}
     </div>
   );
 }

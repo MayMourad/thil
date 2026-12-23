@@ -15,6 +15,7 @@
   "dependencies": {
     "@fontsource-variable/manrope": "^5.3.2",
     "@fontsource/ibm-plex-mono": "^5.3.2",
+    "@fontsource/ibm-plex-sans-arabic": "^5.3.1",
     "@fontsource/instrument-serif": "^5.3.1",
     "@fontsource/noto-naskh-arabic": "^5.3.1",
     "@react-three/drei": "^10.7.9",

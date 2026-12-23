@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useT } from '../i18n';
 
 export const C_BASE = '#8a8378';
 export const C_PROP = '#3d544b';
@@ -25,6 +26,7 @@ export function LineChart({
   const x = (v: number) => L + ((v - xDomain[0]) / (xDomain[1] - xDomain[0])) * (W - L - R);
   const y = (v: number) => T + (1 - (v - yDomain[0]) / (yDomain[1] - yDomain[0])) * (H - T - B);
   const [hover, setHover] = useState<number | null>(null);
+  const t = useT();
   const allX = series[0]?.points.map((p) => p[0]) ?? [];
   return (
     <figure className="chart">
@@ -88,7 +90,7 @@ export function LineChart({
             </span>
           );
         })}
-        {hover !== null && <span className="num muted">at {xFormat(allX[hover])}</span>}
+        {hover !== null && <span className="num muted">{t('at')} {xFormat(allX[hover])}</span>}
       </figcaption>
     </figure>
   );
@@ -144,6 +146,7 @@ export function Scatter({
   const x = (v: number) => L + (v / maxC) * (W - L - R);
   const y = (v: number) => T + (1 - v / maxU) * (H - T - B);
   const ticks = [0, 0.25, 0.5, 0.75, 1].map((k) => Math.round((k * maxC) / 5000) * 5000);
+  const tr = useT();
   return (
     <figure className="chart">
       <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label={title}>
@@ -157,11 +160,11 @@ export function Scatter({
           <text key={t} x={x(t)} y={H - 10} textAnchor="middle" className="tick">{t >= 1000 ? `${t / 1000}k` : t}</text>
         ))}
         <line x1={x(budget)} x2={x(budget)} y1={T} y2={H - B} stroke={C_ACCENT} strokeDasharray="4 3" />
-        <text x={x(budget) - 4} y={T + 10} textAnchor="end" className="tick" fill={C_ACCENT}>budget</text>
+        <text x={x(budget) - 4} y={T + 10} textAnchor="end" className="tick" fill={C_ACCENT}>{tr('budget')}</text>
         {baseline !== null && (
           <>
             <line x1={L} x2={W - R} y1={y(baseline)} y2={y(baseline)} stroke={C_BASE} strokeDasharray="2 3" />
-            <text x={W - R} y={y(baseline) - 4} textAnchor="end" className="tick">baseline USI</text>
+            <text x={W - R} y={y(baseline) - 4} textAnchor="end" className="tick">{tr('baseline USI')}</text>
           </>
         )}
         {points.map((p, i) => (
@@ -174,14 +177,14 @@ export function Scatter({
             <circle cx={x(chosen.cost)} cy={y(chosen.usi)} r={3} fill={C_ACCENT} />
           </g>
         )}
-        <text x={(L + W - R) / 2} y={H - 0} textAnchor="middle" className="tick">first-structure cost (AED)</text>
+        <text x={(L + W - R) / 2} y={H - 0} textAnchor="middle" className="tick">{tr('first-structure cost (AED)')}</text>
       </svg>
       <figcaption className="legendrow">
-        <span><i className="dot" style={{ background: '#60798b' }} />canopy</span>
-        <span><i className="dot" style={{ background: '#a77c4f' }} />pergola</span>
-        <span><i className="dot" style={{ background: '#b98458' }} />screen</span>
-        <span><svg width="22" height="8"><line x1="0" x2="22" y1="4" y2="4" stroke="#242b29" strokeWidth="1.4" /></svg>best USI for cost (Pareto)</span>
-        <span><i className="dot ring" />selected</span>
+        <span><i className="dot" style={{ background: '#60798b' }} />{tr('canopy')}</span>
+        <span><i className="dot" style={{ background: '#a77c4f' }} />{tr('pergola')}</span>
+        <span><i className="dot" style={{ background: '#b98458' }} />{tr('screen')}</span>
+        <span><svg width="22" height="8"><line x1="0" x2="22" y1="4" y2="4" stroke="#242b29" strokeWidth="1.4" /></svg>{tr('best USI for cost (Pareto)')}</span>
+        <span><i className="dot ring" />{tr('selected')}</span>
       </figcaption>
     </figure>
   );
